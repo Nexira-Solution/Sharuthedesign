@@ -3,11 +3,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
   Shirt,
-  Users,
   Clock,
   ClipboardList,
-  Scissors,
-  RefreshCw,
   ArrowRight,
   MapPin,
 } from 'lucide-react';
@@ -24,36 +21,13 @@ const STATUS_LABELS = {
 
 export default function Dashboard() {
   const [s, setS] = useState(null);
-  const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
-  const [seeding, setSeeding] = useState(false);
 
-  const load = () =>
+  useEffect(() => {
     api('/api/admin/stats')
       .then(setS)
       .catch((e) => setErr(e.message));
-
-  useEffect(() => {
-    load();
   }, []);
-
-  async function triggerSeed(reset = false) {
-    if (reset && !confirm('This will reload all sample data (Men, Women, Kids, Family Combos, Guides & Orders). Continue?')) return;
-    setSeeding(true);
-    setErr('');
-    setMsg('');
-    try {
-      const res = await api('/api/admin/seed', 'POST', { reset });
-      setMsg(
-        `✓ Sample data refreshed! Added ${res.products} products, ${res.categories} categories, ${res.guides} guides, and ${res.submissions} orders.`
-      );
-      load();
-    } catch (e) {
-      setErr(e.message);
-    } finally {
-      setSeeding(false);
-    }
-  }
 
   const statCards = s
     ? [
@@ -71,57 +45,17 @@ export default function Dashboard() {
           icon: ClipboardList,
         },
         {
-          label: 'In Tailoring Pipeline',
-          count: s.activeTailoring ?? 0,
-          href: '/admin/submissions',
-          icon: Scissors,
-          badge: 'Active',
-        },
-        {
           label: 'Total Products',
           count: s.products ?? 0,
           href: '/admin/products',
           icon: Shirt,
-        },
-        {
-          label: 'Family & Group Combos',
-          count: s.combosCount ?? 0,
-          href: '/admin/combos',
-          icon: Users,
-          badge: 'Active',
         },
       ]
     : [];
 
   return (
     <>
-      <div className="adm-bar">
-        <div>
-          <h1>Bespoke Studio Dashboard</h1>
-          <p className="lead">
-            Welcome to Sharu The Design Studio atelier manager. Monitor customer sizing submissions, products, and family coordinated collections.
-          </p>
-        </div>
-
-        <div className="adm-header-actions">
-          <button
-            type="button"
-            className="btn ghost sm"
-            onClick={() => triggerSeed(true)}
-            disabled={seeding}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-          >
-            <RefreshCw size={14} className={seeding ? 'spin' : ''} />
-            {seeding ? 'Seeding Data...' : 'Reload All Sample Data'}
-          </button>
-          <Link href="/admin/submissions" className="btn sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Scissors size={14} /> View Master Tailor Pipeline
-          </Link>
-        </div>
-      </div>
-
       {err && <div className="alert" role="alert">{err}</div>}
-      {msg && <div className="alert ok">{msg}</div>}
 
       {/* Primary Studio Analytics Cards */}
       <div className="stat-grid luxury-stats">
@@ -133,7 +67,6 @@ export default function Dashboard() {
                 <span className="stat-icon" style={{ display: 'flex', alignItems: 'center', color: 'var(--muted)' }}>
                   <Icon size={20} />
                 </span>
-                {c.badge && <span className="stat-badge">{c.badge}</span>}
               </div>
               <b>{c.count}</b>
               <span>{c.label}</span>
@@ -175,11 +108,11 @@ export default function Dashboard() {
                       {new Date(r.createdAt).toLocaleDateString()}
                     </small>
                     <Link
-                      href="/admin/submissions"
+                      href={`/admin/submissions?view=${r._id}`}
                       className="btn ghost sm"
                       style={{ display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}
                     >
-                      Open Specs <ArrowRight size={13} />
+                      View <ArrowRight size={13} />
                     </Link>
                   </div>
                 </div>
@@ -187,7 +120,7 @@ export default function Dashboard() {
             })}
           </div>
         ) : (
-          <p className="lead">No customer measurements recorded yet. Load sample data to test!</p>
+          <p className="lead">No customer measurements recorded yet.</p>
         )}
       </div>
     </>

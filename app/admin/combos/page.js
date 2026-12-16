@@ -527,10 +527,7 @@ export default function FamilyCombosAdmin() {
               <div className="combo-card-top">
                 <div className="combo-card-thumb">
                   <Img
-                    src={
-                      item.images?.[0] ||
-                      'https://images.unsplash.com/photo-1609234656388-0ff363383899?auto=format&fit=crop&w=400&q=80'
-                    }
+                    src={item.images?.[0]}
                     alt={item.name}
                     w={300}
                   />

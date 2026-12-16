@@ -73,8 +73,10 @@ export function StepsEditor({ value = [], onChange }) {
               <div className="field"><label>Name (e.g. Neck, Chest, Sleeve Length)</label><input value={s.label} onChange={(e) => set(i, { label: e.target.value })} /></div>
               <div className="field"><label>How to measure</label><textarea value={s.instruction || ''} onChange={(e) => set(i, { instruction: e.target.value })} /></div>
               <div className="field"><label>Tip (optional)</label><input value={s.tip || ''} onChange={(e) => set(i, { tip: e.target.value })} /></div>
+              <div className="field"><label>Typical range (e.g. 36.0 - 46.0 in)</label><input value={s.typicalRange || ''} onChange={(e) => set(i, { typicalRange: e.target.value })} placeholder="e.g. 36.0 - 46.0 in" /></div>
+              <div className="field"><label>Default diagram key (neck, chest, shoulder, full_sleeve, half_sleeve, waist, hip, inseam, outseam, kurta_length)</label><input value={s.diagramKey || ''} onChange={(e) => set(i, { diagramKey: e.target.value })} placeholder="e.g. chest" /></div>
             </div>
-            <div><label style={{ fontSize: '.9rem' }}>Instruction photo</label><ImageUpload value={s.image} onChange={(image) => set(i, { image })} folder="measurements" /></div>
+            <div><label style={{ fontSize: '.9rem' }}>Custom measurement diagram / photo (overrides default diagram)</label><ImageUpload value={s.image} onChange={(image) => set(i, { image })} folder="measurements" /></div>
           </div>
         </div>
       ))}
@@ -92,8 +94,8 @@ export function Field({ f, value, onChange, options = [] }) {
       <label htmlFor={id}>{f.label}</label>
       {f.type === 'textarea' && <textarea id={id} value={value || ''} onChange={(e) => onChange(e.target.value)} />}
       {f.type === 'select' && (
-        <select id={id} value={value || ''} onChange={(e) => onChange(e.target.value)}>
-          {f.optional && <option value="">None</option>}
+        <select id={id} value={value || ''} required={f.required} onChange={(e) => onChange(e.target.value)}>
+          {(f.optional || f.required) && <option value="">{f.required ? 'Select an option' : 'None'}</option>}
           {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       )}

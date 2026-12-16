@@ -1,0 +1,312 @@
+.section {
+  position: relative;
+  width: 100%;
+  background: #080808;
+  color: #FFF9F0;
+  height: 75vh;
+  min-height: 600px;
+  max-height: 850px;
+  padding: clamp(24px, 3.8vh, 44px) 0 clamp(28px, 4.2vh, 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Subtle burgundy silk drapes in opposite corners */
+.cornerTopLeft {
+  position: absolute;
+  top: -70px;
+  left: -70px;
+  width: clamp(200px, 24vw, 340px);
+  height: clamp(160px, 18vw, 250px);
+  background:
+    radial-gradient(ellipse at 25% 25%, rgba(145, 36, 68, 0.72) 0%, rgba(87, 25, 42, 0.45) 45%, transparent 72%);
+  transform: rotate(-18deg);
+  pointer-events: none;
+}
+
+.cornerBottomRight {
+  position: absolute;
+  bottom: -80px;
+  right: -70px;
+  width: clamp(220px, 26vw, 380px);
+  height: clamp(170px, 19vw, 270px);
+  background:
+    radial-gradient(ellipse at 70% 70%, rgba(145, 36, 68, 0.68) 0%, rgba(87, 25, 42, 0.4) 48%, transparent 74%);
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
+
+.container {
+  position: relative;
+  z-index: 1;
+  width: min(1240px, 100% - 32px);
+  height: 100%;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 2.8vh, 30px);
+}
+
+/* Centered Luxury Header */
+.header {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.eyebrowRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hairline {
+  width: clamp(26px, 4vw, 52px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #C9A94E);
+}
+
+.hairline:last-child {
+  background: linear-gradient(270deg, transparent, #C9A94E);
+}
+
+.eyebrow {
+  font-family: var(--font-sans), 'Manrope', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #E3C878;
+}
+
+.header h2 {
+  font-family: var(--font-serif), 'DM Serif Display', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2rem, 3.8vw, 3.25rem);
+  line-height: 1.04;
+  margin: 0;
+  color: #FFF9F0;
+}
+
+.ornamentRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #C9A94E;
+  margin-top: 2px;
+}
+
+.ornamentLine {
+  width: clamp(32px, 4.5vw, 60px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 169, 78, 0.85));
+}
+
+.ornamentLine:last-child {
+  background: linear-gradient(270deg, transparent, rgba(201, 169, 78, 0.85));
+}
+
+/* Three Equal-Sized Category Cards */
+.cardsGrid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+}
+
+.cardWrap {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--card-bg, #123C2B);
+  border: 1.5px solid rgba(201, 169, 78, 0.72);
+  border-radius: 24px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-decoration: none;
+  color: #FFF9F0;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.32s ease, box-shadow 0.32s ease;
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: #F0D584;
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(240, 213, 132, 0.35);
+}
+
+.arcSvg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 68%;
+  height: 74%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.imageLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.imageLayer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card:hover .imageLayer img {
+  transform: scale(1.055);
+}
+
+.bottomFade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    to top,
+    var(--card-bg, #123C2B) 10%,
+    color-mix(in srgb, var(--card-bg, #123C2B) 78%, transparent) 34%,
+    rgba(0, 0, 0, 0.08) 64%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.cardContent {
+  position: relative;
+  z-index: 3;
+  padding: clamp(18px, 2.6vh, 28px) 20px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.iconWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFF9F0;
+  opacity: 0.94;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+}
+
+.card:hover .iconWrap {
+  transform: translateY(-4px);
+  color: #F0D584;
+}
+
+.cardContent h3 {
+  font-family: var(--font-serif), 'DM Serif Display', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.75rem, 2.6vw, 2.35rem);
+  line-height: 1.05;
+  margin: 0;
+  color: #FFF9F0;
+}
+
+.ctaRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 70%;
+  margin-top: 4px;
+}
+
+.ctaRule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 169, 78, 0.8));
+}
+
+.ctaRule:last-child {
+  background: linear-gradient(270deg, transparent, rgba(201, 169, 78, 0.8));
+}
+
+.arrowCircle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 169, 78, 0.85);
+  background: rgba(8, 8, 8, 0.25);
+  color: #FFF9F0;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.28s ease, color 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card:hover .arrowCircle {
+  background: #C9A94E;
+  color: #080808;
+  transform: translateX(3px) scale(1.06);
+}
+
+/* Tablet */
+@media (max-width: 960px) {
+  .cardsGrid {
+    gap: 16px;
+  }
+  .card {
+    border-radius: 20px;
+  }
+}
+
+/* Mobile: 3 equal-sized cards in a smooth horizontal swipe carousel */
+@media (max-width: 720px) {
+  .section {
+    height: auto;
+    min-height: 75vh;
+    max-height: none;
+    padding: 36px 0 40px;
+  }
+
+  .cardsGrid {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 4px 2px 8px;
+  }
+
+  .cardsGrid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cardWrap {
+    flex: 0 0 76vw;
+    height: 410px;
+    scroll-snap-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imageLayer img,
+  .iconWrap,
+  .arrowCircle,
+  .card {
+    transition: none;
+  }
+}

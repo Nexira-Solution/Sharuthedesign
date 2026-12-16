@@ -1,0 +1,131 @@
+.section {
+  width: 100%;
+  background: var(--bg, #ffffff);
+  color: var(--text, #2b0b18);
+  overflow: hidden;
+}
+
+.bannerWrap {
+  width: 100%;
+  height: auto;
+  background: #f5ece6;
+}
+
+.bannerImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: center;
+}
+
+.content {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 80px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-body), 'Manrope', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--accent, #c9a94e);
+  margin-bottom: 14px;
+}
+
+.eyebrow::before,
+.eyebrow::after {
+  content: '';
+  width: 24px;
+  height: 1px;
+  background: rgba(201, 169, 78, 0.55);
+}
+
+.title {
+  margin: 0 0 22px;
+  font-family: var(--font-display), 'DM Serif Display', serif;
+  font-size: clamp(2rem, 4.2vw, 3.25rem);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: var(--text, #2b0b18);
+}
+
+.descriptionWrap {
+  display: grid;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.description {
+  margin: 0;
+  font-family: var(--font-body), 'Manrope', sans-serif;
+  font-size: clamp(0.98rem, 1.35vw, 1.1rem);
+  line-height: 1.85;
+  color: rgba(43, 11, 24, 0.8);
+}
+
+.tagline {
+  margin: 26px 0 0;
+  font-family: var(--font-script), var(--font-display), 'DM Serif Display', serif;
+  font-style: italic;
+  font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+  line-height: 1.45;
+  color: var(--primary, #2b0b18);
+}
+
+.actions {
+  margin-top: 28px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(43, 11, 24, 0.25);
+  color: var(--primary, #2b0b18);
+  font-family: var(--font-body), 'Manrope', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.link:hover {
+  transform: translateY(-2px);
+  background: var(--primary, #2b0b18);
+  border-color: var(--primary, #2b0b18);
+  color: #ffffff;
+}
+
+.link svg {
+  transition: transform 0.25s ease;
+}
+
+.link:hover svg {
+  transform: translateX(3px);
+}
+
+@media (max-width: 640px) {
+  .content {
+    padding: 56px 20px;
+  }
+
+  .eyebrow::before,
+  .eyebrow::after {
+    width: 16px;
+  }
+}

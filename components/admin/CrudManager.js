@@ -25,6 +25,9 @@ export default function CrudManager({
   singular,
   filterTabs,
   filterFn,
+  hideHeaderText = false,
+  addLabel = '',
+  searchPlaceholder = '',
 }) {
   const [items, setItems] = useState([]);
   const [opts, setOpts] = useState({});
@@ -57,10 +60,7 @@ export default function CrudManager({
       .forEach(async (f) => {
         try {
           const d = await api(f.optionsFrom);
-          setOpts((o) => ({
-            ...o,
-            [f.k]: d.map((x) => ({ value: x._id, label: x.name || x.title })),
-          }));
+          setOpts((o) => ({ ...o, [f.k]: d }));
         } catch {}
       });
   }, [load, fields]);
@@ -178,15 +178,34 @@ export default function CrudManager({
           {err && <div className="alert" role="alert">{err}</div>}
 
           <div className="full-page-form-fields">
-            {fields.map((f) => (
-              <Field
-                key={f.k}
-                f={f}
-                value={form[f.k]}
-                options={f.options || opts[f.k] || []}
-                onChange={(v) => setForm((s) => ({ ...s, [f.k]: v }))}
-              />
-            ))}
+            {fields.map((f) => {
+              let fieldOpts = f.options || [];
+              if (f.optionsFrom) {
+                const rawList = opts[f.k] || [];
+                const filteredList = f.filterOptions ? f.filterOptions(rawList, form) : rawList;
+                fieldOpts = filteredList.map((x) => ({
+                  value: x._id,
+                  label: f.formatOption ? f.formatOption(x) : (x.name || x.title),
+                }));
+              }
+              return (
+                <Field
+                  key={f.k}
+                  f={f}
+                  value={form[f.k]}
+                  options={fieldOpts}
+                  onChange={(v) => setForm((s) => {
+                    const next = { ...s, [f.k]: v };
+                    (f.clearFields || []).forEach((key) => { next[key] = ''; });
+                    if (f.deriveAudienceFromOption) {
+                      const selected = (opts[f.k] || []).find((option) => String(option._id) === String(v));
+                      if (selected?.audience) next.audience = selected.audience;
+                    }
+                    return next;
+                  })}
+                />
+              );
+            })}
           </div>
 
           <div className="full-page-form-actions">
@@ -217,16 +236,20 @@ export default function CrudManager({
     <div className="crud-listing-wrapper">
       {/* Top Action Bar */}
       <div className="adm-bar">
-        <div>
-          <h1>{title}</h1>
-          {hint && <p className="lead">{hint}</p>}
-        </div>
+        {hideHeaderText ? (
+          <div />
+        ) : (
+          <div>
+            <h1>{title}</h1>
+            {hint && <p className="lead">{hint}</p>}
+          </div>
+        )}
         <button
           type="button"
           className="btn"
           onClick={() => openForm('new')}
         >
-          <Plus size={16} /> Add {singular}
+          <Plus size={16} /> {addLabel || `Add ${singular}`}
         </button>
       </div>
 
@@ -255,7 +278,7 @@ export default function CrudManager({
               <Search size={15} className="search-icon-inline" />
               <input
                 type="text"
-                placeholder={`Search ${title.toLowerCase()}...`}
+                placeholder={searchPlaceholder || `Search ${(title || singular || 'items').toLowerCase()}...`}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="adm-search-input"

@@ -3,66 +3,108 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarDays, Menu, X } from 'lucide-react';
+import { Ruler, Menu, X } from 'lucide-react';
 import css from './Navbar.module.css';
 
 const FALLBACK = [
   { label: 'Home', href: '/' },
-  { label: 'About Us', href: '/#about' },
+  { label: 'About Us', href: '/about' },
   { label: 'Our Creations', href: '/collections' },
-  // { label: 'Gallery', href: '/gallery' },
   { label: 'Contact', href: '/#contact' },
 ];
 
-// Usage in layout:  <Navbar name={s.storeName} s={s} />
-export default function Navbar({ name = 'Sharu', s = {} }) {
+export default function Navbar({ name = 'Sharu The Design Studio', s = {} }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const path = usePathname();
-  const isHome = path === '/';
 
-  const links = s.navLinks?.length ? s.navLinks : FALLBACK;
+  const rawLinks = s.navLinks?.length ? s.navLinks : FALLBACK;
+  const links = rawLinks.filter((l) => l.href !== '/gallery');
   const bookHref = s.bookHref || '/measurements';
   const bookText = s.bookText || 'Give Your Measurement';
 
   useEffect(() => {
-    const on = () => setScrolled((window.scrollY || 0) > 10);
-    on();
-    window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
+    const onScroll = () => setScrolled((window.scrollY || 0) > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
   useEffect(() => setOpen(false), [path]);
 
-  const solid = !isHome || scrolled || open;
-  const style = s.colorDark ? { '--nav-solid': s.colorDark } : undefined;
+  const style = {
+    ...(s.colorDark && { '--nav-solid': s.colorDark }),
+    ...(s.colorAccent && { '--nav-gold': s.colorAccent }),
+  };
+
+  const isActive = (href) => {
+    if (href === '/') return path === '/';
+    if (href.startsWith('/#')) return false;
+    return path.startsWith(href);
+  };
 
   return (
-    <header className={`${css.nav} ${isHome ? css.fixed : css.sticky} ${solid ? css.solid : ''}`} style={style}>
+    <header className={`${css.nav} ${scrolled ? css.scrolled : ''}`} style={style}>
       <div className={css.in}>
         <Link href="/" className={css.logo} aria-label={name}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-light.png" alt={name} />
         </Link>
 
-        <nav className={css.links} aria-label="Main">
-          {links.map((l, i) => (
-            <Link key={i} href={l.href || '/'} className={path === l.href ? css.active : ''}>{l.label}</Link>
-          ))}
+        <nav className={css.links} aria-label="Main navigation">
+          {links.map((l, i) => {
+            const active = isActive(l.href || '/');
+            return (
+              <Link key={i} href={l.href || '/'} className={active ? css.active : ''}>
+                <span>{l.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="nav-underline"
+                    className={css.underline}
+                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                  />
+                )}
+              </Link>
+            );
+          })}
         </nav>
 
-        <Link href={bookHref} className={css.cta}><CalendarDays size={14} /> {bookText}</Link>
+        <div className={css.right}>
+          <Link href={bookHref} className={css.cta}>
+            <Ruler size={14} aria-hidden="true" />
+            <span>{bookText}</span>
+          </Link>
 
-        <button className={css.burger} onClick={() => setOpen(!open)} aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open}>
-          {open ? <X size={24} /> : <Menu size={24} />}
-        </button>
+          <button
+            type="button"
+            className={css.burger}
+            onClick={() => setOpen((o) => !o)}
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+          >
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
       </div>
 
       <AnimatePresence>
         {open && (
-          <motion.div className={css.mobile} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }}>
+          <motion.div
+            className={css.mobile}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          >
             <div className={css.mobileIn}>
-              {links.map((l, i) => (<Link key={i} href={l.href || '/'}>{l.label}</Link>))}
-              <Link href={bookHref} className={css.cta}><CalendarDays size={14} /> {bookText}</Link>
+              {links.map((l, i) => (
+                <Link key={i} href={l.href || '/'} className={isActive(l.href || '/') ? css.mobileActive : ''}>
+                  {l.label}
+                </Link>
+              ))}
+              <Link href={bookHref} className={css.mobileCta}>
+                <Ruler size={15} aria-hidden="true" /> {bookText}
+              </Link>
             </div>
           </motion.div>
         )}

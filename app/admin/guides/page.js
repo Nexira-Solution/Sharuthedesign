@@ -12,7 +12,20 @@ const fields = [
 ];
 
 export default function Page() {
-  return <CrudManager title="Measurement guides" hint="For each dress type, add every measurement with a photo showing the customer how to take it." endpoint="/api/guides" singular="guide"
-    fields={fields} defaults={{ audience: 'men', unit: 'inches', active: true, steps: [] }}
-    row={(g) => ({ thumb: g.coverImage || g.steps?.find((s) => s.image)?.image, title: g.title, meta: `${g.audience}, ${g.steps?.length || 0} measurements, ${g.steps?.filter((s) => s.image).length || 0} photos${g.active ? '' : ', hidden'}` })} />;
+  return (
+    <CrudManager
+      title="Measurement guides"
+      hideHeaderText
+      searchPlaceholder="Search measurement guides..."
+      endpoint="/api/guides"
+      singular="guide"
+      fields={fields}
+      defaults={{ audience: 'men', unit: 'inches', active: true, steps: [] }}
+      row={(g) => ({
+        thumb: g.coverImage || g.steps?.find((s) => s.image)?.image,
+        title: g.title,
+        meta: `${g.audience}, ${g.steps?.length || 0} measurements, ${g.steps?.filter((s) => s.image).length || 0} photos${g.active ? '' : ', hidden'}`,
+      })}
+    />
+  );
 }

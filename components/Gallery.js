@@ -11,11 +11,8 @@ export default function Gallery({
   const [activeIdx, setActiveIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
-  const picList = images.length
-    ? images
-    : ['https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=1200&q=85'];
-
-  const curImg = picList[activeIdx] || picList[0];
+  const picList = images.filter(Boolean);
+  const curImg = picList[activeIdx] || picList[0] || '';
 
   const handleKeyDown = useCallback(
     (e) => {

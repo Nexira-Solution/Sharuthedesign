@@ -40,6 +40,13 @@ function TrackContent() {
   const [orders, setOrders] = useState([]);
   const [err, setErr] = useState('');
   const [expandedSpecs, setExpandedSpecs] = useState({});
+  const [studio, setStudio] = useState({ phone: '', whatsapp: '' });
+
+  useEffect(() => {
+    api('/api/settings')
+      .then((s) => setStudio({ phone: s?.phone || '', whatsapp: s?.whatsapp || '' }))
+      .catch(() => {});
+  }, []);
 
   const doTrack = useCallback(async (searchQuery) => {
     const q = (searchQuery || '').trim();
@@ -299,17 +306,21 @@ function TrackContent() {
 
                     {/* Direct WhatsApp & Contact Actions */}
                     <div className="track-order-footer">
-                      <a
-                        href={`https://wa.me/919876543210?text=${waText}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn sm wa-track-btn"
-                      >
-                        <MessageCircle size={16} /> Contact Tailor on WhatsApp
-                      </a>
-                      <a href="tel:+919876543210" className="btn ghost sm">
-                        <Phone size={14} /> Call Studio (+91 98765 43210)
-                      </a>
+                      {studio.whatsapp && (
+                        <a
+                          href={`https://wa.me/${digits(studio.whatsapp)}?text=${waText}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn sm wa-track-btn"
+                        >
+                          <MessageCircle size={16} /> Contact Tailor on WhatsApp
+                        </a>
+                      )}
+                      {studio.phone && (
+                        <a href={`tel:${studio.phone}`} className="btn ghost sm">
+                          <Phone size={14} /> Call Studio ({studio.phone})
+                        </a>
+                      )}
                     </div>
                   </div>
                 );

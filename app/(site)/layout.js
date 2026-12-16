@@ -1,6 +1,7 @@
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ThemeVars from '@/components/ThemeVars';
+import PageTransition from '@/components/PageTransition';
 import { getSettings } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,7 @@ export default async function SiteLayout({ children }) {
       <ThemeVars s={s} />
       <Navbar name={s.storeName} s={s} />
       {/* div, not main: each page already renders its own <main> */}
-      <div>{children}</div>
+      <PageTransition>{children}</PageTransition>
       <Footer s={s} />
     </>
   );

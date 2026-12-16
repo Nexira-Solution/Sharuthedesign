@@ -23,6 +23,7 @@ export async function PUT(req) {
     const body = await req.json();
     const $set = {};
     settingFields.forEach((f) => { if (typeof body[f] === 'string') $set[f] = body[f].trim(); });
+    if (typeof body.aboutActive === 'boolean') $set.aboutActive = body.aboutActive;
 
     if (Array.isArray(body.steps)) {
       $set.steps = body.steps
@@ -33,8 +34,27 @@ export async function PUT(req) {
     if (Array.isArray(body.coupleTiles)) {
       $set.coupleTiles = body.coupleTiles
         .filter((x) => x && (x.image || x.title || x.text))
-        .slice(0, 4)
-        .map((x) => ({ image: str(x.image), title: str(x.title), text: str(x.text), linkText: str(x.linkText), href: str(x.href) }));
+        .slice(0, 12)
+        .map((x) => ({
+          image: str(x.image),
+          title: str(x.title),
+          text: str(x.text),
+          linkText: str(x.linkText),
+          href: str(x.href),
+          bgColor: str(x.bgColor),
+        }));
+    }
+    if (Array.isArray(body.aboutGallery)) {
+      $set.aboutGallery = body.aboutGallery
+        .filter((x) => x && x.image)
+        .slice(0, 12)
+        .map((x) => ({
+          image: str(x.image),
+          categoryId: str(x.categoryId),
+          categorySlug: str(x.categorySlug),
+          categoryName: str(x.categoryName),
+          caption: str(x.caption),
+        }));
     }
     if (Array.isArray(body.gallery)) {
       $set.gallery = body.gallery.map(str).filter(Boolean).slice(0, 6);

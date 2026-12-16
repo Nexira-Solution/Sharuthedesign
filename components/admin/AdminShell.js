@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
   Shirt,
-  Users,
   Tag,
   Ruler,
   Scissors,
@@ -14,15 +13,16 @@ import {
   LogOut,
   Menu,
   X,
+  Mail,
 } from 'lucide-react';
 
 const nav = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/products', label: 'All Products', icon: Shirt },
-  { href: '/admin/combos', label: 'Family & Combos', icon: Users },
   { href: '/admin/categories', label: 'Categories', icon: Tag },
   { href: '/admin/guides', label: 'Measurement Guides', icon: Ruler },
   { href: '/admin/submissions', label: 'Master Tailor Tracker', icon: Scissors },
+  { href: '/admin/enquiries', label: 'Contact Enquiries', icon: Mail },
   { href: '/admin/settings', label: 'Site Settings', icon: Settings },
 ];
 
@@ -56,7 +56,6 @@ export default function AdminShell({ children }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-light.png" alt="Sharu The Design Studio" style={{ maxWidth: '160px', marginBottom: 20 }} />
 
-        <div className="adm-brand-badge">Bespoke Atelier Admin</div>
 
         <nav className="adm-nav-list">
           {nav.map(({ href, label, icon: Icon }) => (
