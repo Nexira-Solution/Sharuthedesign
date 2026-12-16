@@ -1,7 +1,8 @@
 'use client';
+import { useRef } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { optimize } from '@/lib/utils';
 import css from './MainCategorySection.module.css';
 
@@ -56,6 +57,8 @@ function LotusOrnament() {
 }
 
 export default function MainCategorySection({ categories = [] }) {
+  const cardsRef = useRef(null);
+
   if (!categories.length) return null;
 
   const findCat = (key) =>
@@ -68,6 +71,14 @@ export default function MainCategorySection({ categories = [] }) {
     { key: 'women', cat: findCat('women') || categories[1] },
     { key: 'kids', cat: findCat('kids') || categories[2] },
   ].filter((x) => Boolean(x.cat));
+
+  const scrollCards = (direction) => {
+    const track = cardsRef.current;
+    if (!track) return;
+    const card = track.querySelector(`.${css.cardWrap}`);
+    const distance = card ? card.getBoundingClientRect().width + 14 : track.clientWidth * 0.48;
+    track.scrollBy({ left: direction * distance, behavior: 'smooth' });
+  };
 
   if (!ordered.length) return null;
 
@@ -98,7 +109,7 @@ export default function MainCategorySection({ categories = [] }) {
           </div>
         </motion.header>
 
-        <div className={css.cardsGrid}>
+        <div className={css.cardsGrid} ref={cardsRef}>
           {ordered.map(({ key, cat }, idx) => {
             const theme = CARD_THEME[key] || CARD_THEME.men;
             return (
@@ -158,6 +169,24 @@ export default function MainCategorySection({ categories = [] }) {
               </motion.div>
             );
           })}
+        </div>
+
+        {/* Mobile horizontal carousel arrows */}
+        <div className={css.carouselArrows}>
+          <button
+            className={css.arrowButton}
+            onClick={() => scrollCards(-1)}
+            aria-label="Scroll left"
+          >
+            <ChevronLeft />
+          </button>
+          <button
+            className={css.arrowButton}
+            onClick={() => scrollCards(1)}
+            aria-label="Scroll right"
+          >
+            <ChevronRight />
+          </button>
         </div>
       </div>
     </section>

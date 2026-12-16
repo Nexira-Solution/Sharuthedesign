@@ -10,7 +10,7 @@ const FALLBACK = [
   { label: 'Home', href: '/' },
   { label: 'About Us', href: '/about' },
   { label: 'Our Creations', href: '/collections' },
-  { label: 'Contact', href: '/#contact' },
+  { label: 'Contact', href: '/contact' },
 ];
 
 export default function Navbar({ name = 'Sharu The Design Studio', s = {} }) {
@@ -18,8 +18,11 @@ export default function Navbar({ name = 'Sharu The Design Studio', s = {} }) {
   const [scrolled, setScrolled] = useState(false);
   const path = usePathname();
 
+  const normalizeHref = (href) => (href === '/#contact' ? '/contact' : href || '/');
   const rawLinks = s.navLinks?.length ? s.navLinks : FALLBACK;
-  const links = rawLinks.filter((l) => l.href !== '/gallery');
+  const links = rawLinks
+    .map((l) => ({ ...l, href: normalizeHref(l.href) }))
+    .filter((l) => l.href !== '/gallery');
   const bookHref = s.bookHref || '/measurements';
   const bookText = s.bookText || 'Give Your Measurement';
 
@@ -98,11 +101,16 @@ export default function Navbar({ name = 'Sharu The Design Studio', s = {} }) {
           >
             <div className={css.mobileIn}>
               {links.map((l, i) => (
-                <Link key={i} href={l.href || '/'} className={isActive(l.href || '/') ? css.mobileActive : ''}>
+                <Link
+                  key={i}
+                  href={l.href || '/'}
+                  className={isActive(l.href || '/') ? css.mobileActive : ''}
+                  onClick={() => setOpen(false)}
+                >
                   {l.label}
                 </Link>
               ))}
-              <Link href={bookHref} className={css.mobileCta}>
+              <Link href={bookHref} className={css.mobileCta} onClick={() => setOpen(false)}>
                 <Ruler size={15} aria-hidden="true" /> {bookText}
               </Link>
             </div>

@@ -1,7 +1,7 @@
 .section {
   position: relative;
   width: 100%;
-  background: #080808;
+  background: #2B0B18;
   color: #FFF9F0;
   height: 75vh;
   min-height: 600px;
@@ -273,20 +273,26 @@
   }
 }
 
-/* Mobile: 3 equal-sized cards in a smooth horizontal swipe carousel */
+/* Mobile: two cards visible, third card available by horizontal scroll */
 @media (max-width: 720px) {
   .section {
     height: auto;
-    min-height: 75vh;
+    min-height: 0;
     max-height: none;
-    padding: 36px 0 40px;
+    padding: 28px 0 24px;
+  }
+
+  .container {
+    height: auto;
+    gap: 14px;
   }
 
   .cardsGrid {
     display: flex;
-    gap: 14px;
+    gap: 12px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
+    scroll-padding-inline: 2px;
     scrollbar-width: none;
     padding: 4px 2px 8px;
   }
@@ -296,9 +302,45 @@
   }
 
   .cardWrap {
-    flex: 0 0 76vw;
-    height: 410px;
-    scroll-snap-align: center;
+    flex: 0 0 calc((100% - 12px) / 2);
+    height: 300px;
+    scroll-snap-align: start;
+  }
+
+  .cardContent {
+    padding: 14px 10px 16px;
+    gap: 6px;
+  }
+
+  .cardContent h3 {
+    font-size: 1.25rem;
+  }
+
+  .iconWrap {
+    transform: scale(0.82);
+  }
+
+  .carouselArrows {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .arrowButton {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(201, 169, 78, 0.72);
+    background: rgba(8, 8, 8, 0.35);
+    color: #FFF9F0;
+    display: grid;
+    place-items: center;
+  }
+
+  .arrowButton:active {
+    background: #C9A94E;
+    color: #2B0B18;
   }
 }
 
