@@ -169,8 +169,10 @@
 
 .mainStage {
   position: relative;
-  width: 100%;
-  height: clamp(420px, 67vh, 690px);
+  width: 90%;
+  justify-self: center;
+  height: auto;
+  aspect-ratio: 4 / 3;
   border-radius: 22px;
   overflow: hidden;
   background: #F4EAE0;
@@ -182,14 +184,9 @@
 .mainImage {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center top;
+  object-fit: contain;
+  object-position: center;
   display: block;
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mainStage:hover .mainImage {
-  transform: scale(1.04);
 }
 
 .stageFallback {
@@ -423,7 +420,7 @@ a.tagPill:hover {
 /* ACTIONS ROW */
 .actionsRow {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding-top: 4px;
 }
@@ -441,6 +438,7 @@ a.tagPill:hover {
   font-weight: 600;
   text-align: center;
   text-decoration: none;
+  width: 100%;
   transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
 }
 
@@ -708,8 +706,9 @@ a.tagPill:hover {
     order: 1;
   }
   .mainStage {
-    height: min(68vh, 620px);
-    min-height: 360px;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 4 / 3;
   }
   .thumbColumn {
     order: 2;
@@ -737,11 +736,10 @@ a.tagPill:hover {
 
 @media (max-width: 560px) {
   .carouselTrack {
-    grid-auto-columns: 68%;
+    grid-auto-columns: calc((100% - 14px) / 2);
     gap: 14px;
   }
   .carouselArrow {
-    width: 34px;
-    height: 34px;
+    display: none;
   }
 }

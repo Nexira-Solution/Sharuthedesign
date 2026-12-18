@@ -1,5 +1,5 @@
 'use client';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
@@ -19,52 +19,98 @@ function SignatureOrnament() {
   );
 }
 
-function SlantedCard({ item, color }) {
+function CollectionCard({ item, color }) {
   return (
     <Link
       href={item.href || '/collections'}
-      className={css.slantedCard}
+      className={css.categoryCard}
       style={{ '--card-color': color }}
       aria-label={`${item.title} — ${item.cta || 'View Collection'}`}
     >
-      <div className={css.unskew}>
-        <div className={css.cardImageWrap}>
-          {item.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={optimize(item.image, 900)} alt={item.title} loading="lazy" decoding="async" />
-          ) : null}
-        </div>
-        <div className={css.cardShade} aria-hidden="true" />
-        <div className={css.cardContent}>
-          <h3>{item.title}</h3>
-          <div className={css.cardMeta}>
-            <span className={css.viewLabel}>{item.cta || 'View Collection'}</span>
-            <span className={css.circleArrow} aria-hidden="true">
-              <ArrowRight size={14} />
-            </span>
-          </div>
+      <div className={css.cardImageWrap}>
+        {item.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={optimize(item.image, 900)} alt={item.title} loading="lazy" decoding="async" />
+        ) : null}
+      </div>
+      <div className={css.cardShade} aria-hidden="true" />
+      <div className={css.cardContent}>
+        <h3>{item.title}</h3>
+        <div className={css.cardMeta}>
+          <span className={css.viewLabel}>{item.cta || 'View Collection'}</span>
+          <span className={css.circleArrow} aria-hidden="true">
+            <ArrowRight size={14} />
+          </span>
         </div>
       </div>
     </Link>
   );
 }
 
-function MarqueeRow({ items, rowLabel }) {
+function MarqueeRow({ items, rowLabel, initialDirection = 1 }) {
   const viewportRef = useRef(null);
   const dragRef = useRef(null);
   const draggedRef = useRef(false);
+  const pausedRef = useRef(false);
+  const hoveredRef = useRef(false);
+  const resumeTimerRef = useRef(null);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    let frameId;
+    let previousTime = 0;
+    let direction = initialDirection;
+    const viewport = viewportRef.current;
+    if (viewport && direction < 0) {
+      viewport.scrollLeft = viewport.scrollWidth - viewport.clientWidth;
+    }
+
+    const scroll = (time) => {
+      const viewport = viewportRef.current;
+      if (viewport && !pausedRef.current) {
+        const maxScroll = viewport.scrollWidth - viewport.clientWidth;
+        if (maxScroll > 0) {
+          const elapsed = previousTime ? Math.min(time - previousTime, 50) : 0;
+          const next = viewport.scrollLeft + direction * elapsed * 0.022;
+          if (next >= maxScroll) {
+            viewport.scrollLeft = maxScroll;
+            direction = -1;
+          } else if (next <= 0) {
+            viewport.scrollLeft = 0;
+            direction = 1;
+          } else {
+            viewport.scrollLeft = next;
+          }
+        }
+      }
+      previousTime = time;
+      frameId = window.requestAnimationFrame(scroll);
+    };
+
+    frameId = window.requestAnimationFrame(scroll);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(resumeTimerRef.current);
+    };
+  }, [items.length, initialDirection]);
 
   const startDrag = (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    pausedRef.current = true;
     dragRef.current = { pointerId: event.pointerId, startX: event.clientX, lastX: event.clientX, startScroll: viewportRef.current?.scrollLeft || 0 };
     draggedRef.current = false;
-    event.currentTarget.setPointerCapture(event.pointerId);
   };
 
   const moveDrag = (event) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    if (Math.abs(event.clientX - drag.startX) > 4) draggedRef.current = true;
+    if (Math.abs(event.clientX - drag.startX) > 4) {
+      draggedRef.current = true;
+      if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
+    }
     drag.lastX = event.clientX;
     if (draggedRef.current && viewportRef.current) {
       viewportRef.current.scrollLeft = drag.startScroll - (event.clientX - drag.startX);
@@ -74,6 +120,7 @@ function MarqueeRow({ items, rowLabel }) {
   const endDrag = (event) => {
     if (dragRef.current?.pointerId !== event.pointerId) return;
     dragRef.current = null;
+    pausedRef.current = hoveredRef.current;
   };
 
   return (
@@ -86,11 +133,28 @@ function MarqueeRow({ items, rowLabel }) {
       onPointerMove={moveDrag}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') {
+          hoveredRef.current = true;
+          pausedRef.current = true;
+        }
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') {
+          hoveredRef.current = false;
+          if (!dragRef.current) pausedRef.current = false;
+        }
+      }}
       onWheel={(event) => {
         if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
           event.preventDefault();
           event.currentTarget.scrollLeft += event.deltaY;
         }
+        pausedRef.current = true;
+        window.clearTimeout(resumeTimerRef.current);
+        resumeTimerRef.current = window.setTimeout(() => {
+          pausedRef.current = hoveredRef.current || Boolean(dragRef.current);
+        }, 1200);
       }}
       onClickCapture={(event) => {
         if (draggedRef.current) {
@@ -101,14 +165,17 @@ function MarqueeRow({ items, rowLabel }) {
       }}
     >
       <div className={css.marqueeTrack}>
-        {items.map((item, idx) => (
-          <div key={`${item.id}-${idx}`} className={css.cardSlot}>
-            <SlantedCard
-              item={item}
-              color={item.bgColor || CARD_COLORS[idx % CARD_COLORS.length]}
-            />
-          </div>
-        ))}
+        {[...items, ...items].map((item, idx) => {
+          const itemIndex = idx % items.length;
+          return (
+            <div key={`${item.id}-${idx}`} className={css.cardSlot}>
+              <CollectionCard
+                item={item}
+                color={item.bgColor || CARD_COLORS[itemIndex % CARD_COLORS.length]}
+              />
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -162,8 +229,8 @@ export default function SignatureCollections({
 
       <div className={css.marqueeStage}>
         <div className={css.rowsStack}>
-          <MarqueeRow items={row1} rowLabel="Signature collections, first row" />
-          <MarqueeRow items={row2} rowLabel="Signature collections, second row" />
+          <MarqueeRow items={row1} rowLabel="Signature collections, first row" initialDirection={-1} />
+          <MarqueeRow items={row2} rowLabel="Signature collections, second row" initialDirection={1} />
         </div>
       </div>
     </section>

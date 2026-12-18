@@ -149,73 +149,66 @@
 
 .cardSlot {
   flex: 0 0 auto;
-  width: 32vw;
-  min-width: 340px;
-  max-width: 480px;
+  width: min(288px, calc(16vw - 16px));
+  min-width: 0;
 }
 
-/* Slanted Parallelogram Card with Rounded Corners + Gold Border */
-.slantedCard {
+/* Clean editorial category card */
+.categoryCard {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9.2;
-  background: var(--card-color, #481525);
-  border: 1.5px solid rgba(201, 169, 78, 0.8);
-  border-radius: 22px;
+  aspect-ratio: 8 / 7;
+  box-sizing: border-box;
+  padding: 0;
+  background: #e8d8cf;
+  border: 1px solid rgba(201, 169, 78, 0.78);
+  border-radius: 18px;
   overflow: hidden;
-  transform: skewX(-13deg);
   text-decoration: none;
   color: #FFF9F0;
-  box-shadow: 0 18px 38px rgba(43, 11, 24, 0.28);
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  box-shadow: none;
+  isolation: isolate;
+  transition: border-color 0.3s ease, transform 0.3s ease;
 }
 
-.slantedCard:hover,
-.slantedCard:focus-visible {
+.categoryCard:hover,
+.categoryCard:focus-visible {
   border-color: #F4DC8B;
-  box-shadow: 0 24px 48px rgba(25, 4, 12, 0.42), 0 0 0 1px rgba(244, 220, 139, 0.4);
+  box-shadow: none;
+  transform: translateY(-2px);
 }
 
-/* Counter-skew inner wrapper so subject photography and serif text stay crisp & upright */
-.unskew {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform: skewX(13deg) scale(1.16);
-  transform-origin: center;
-}
-
+/* Keep the original image fully visible, whatever its source aspect ratio. */
 .cardImageWrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #e8d8cf;
+}
+
+.cardImageWrap img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-}
-
-.cardImageWrap img {
-  width: 100%;
-  height: 100%;
   object-fit: cover;
-  object-position: center top;
+  object-position: center;
   display: block;
-  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.slantedCard:hover .cardImageWrap img {
-  transform: scale(1.06);
+  margin: 0;
+  padding: 0;
 }
 
 .cardShade {
   position: absolute;
   inset: 0;
+  opacity: 0;
   background:
     linear-gradient(to top, color-mix(in srgb, var(--card-color, #481525) 92%, #12050A) 0%, color-mix(in srgb, var(--card-color, #481525) 46%, transparent) 42%, transparent 100%);
   transition: opacity 0.3s ease;
 }
 
-.slantedCard:hover .cardShade {
+.categoryCard:hover .cardShade {
   opacity: 0.94;
 }
 
@@ -225,12 +218,26 @@
   z-index: 2;
   height: 100%;
   width: 100%;
-  padding: 20px 34px 24px;
+  padding: 16px clamp(12px, 1.7vw, 22px) 18px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: flex-start;
   gap: 10px;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.categoryCard:hover .cardContent,
+.categoryCard:focus-visible .cardContent {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.categoryCard:focus-visible .cardShade {
+  opacity: 0.94;
 }
 
 .cardContent h3 {
@@ -242,6 +249,7 @@
   color: #FFF9F0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -272,7 +280,7 @@
   transition: background-color 0.24s ease, color 0.24s ease, transform 0.24s ease;
 }
 
-.slantedCard:hover .circleArrow {
+.categoryCard:hover .circleArrow {
   background: #C9A94E;
   color: #2B0B18;
   transform: translateX(3px);
@@ -311,7 +319,13 @@
   right: clamp(10px, 2vw, 24px);
 }
 
-/* Mobile: 80vw slanted cards in two horizontal scrolling rows */
+/* Responsive card counts: five desktop, three tablet, two mobile. */
+@media (max-width: 1024px) {
+  .cardSlot {
+    width: calc((80vw - 48px) / 3);
+  }
+}
+
 @media (max-width: 768px) {
   .section {
     min-height: auto;
@@ -319,24 +333,26 @@
   }
 
   .cardSlot {
-    width: 80vw;
-    min-width: 260px;
-    max-width: 340px;
-  }
-
-  .slantedCard {
-    aspect-ratio: 16 / 10;
-    transform: skewX(-10deg);
-    border-radius: 18px;
-  }
-
-  .unskew {
-    transform: skewX(10deg) scale(1.14);
+    width: calc((80vw - 32px) / 2);
   }
 
   .cardContent {
     width: 100%;
-    padding: 14px 22px 18px;
+    padding: 12px;
+  }
+
+  .cardMeta {
+    gap: 6px;
+  }
+
+  .viewLabel {
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+  }
+
+  .circleArrow {
+    width: 28px;
+    height: 28px;
   }
 
   .cardContent h3 {
@@ -348,10 +364,22 @@
   }
 }
 
+@media (hover: none) {
+  .cardShade {
+    opacity: 0.82;
+  }
+
+  .cardContent {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .cardImageWrap img,
   .circleArrow,
-  .slantedCard {
+  .cardContent,
+  .cardShade,
+  .categoryCard {
     transition: none;
   }
   .marqueeViewport {

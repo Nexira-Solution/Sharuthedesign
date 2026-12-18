@@ -22,7 +22,7 @@ const nav = [
   { href: '/admin/categories', label: 'Categories', icon: Tag },
   { href: '/admin/categories/subcategories', label: 'Subcategories', icon: Tag },
   { href: '/admin/guides', label: 'Measurement Guide', icon: Ruler },
-  { href: '/admin/submissions', label: 'Master Tailor Tracker', icon: Scissors },
+  { href: '/admin/submissions', label: 'Measurement Enquiry', icon: Scissors },
   { href: '/admin/enquiries', label: 'Contact Enquiries', icon: Mail },
   { href: '/admin/settings', label: 'Site Settings', icon: Settings },
 ];

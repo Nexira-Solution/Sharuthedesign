@@ -46,9 +46,12 @@ export default async function Collections({ searchParams }) {
     }
   } else if (rawSub) {
     for (const main of categoryTree) {
-      const sub = (main.subcategories || []).find((s) => s.slug === rawSub);
+      const sub = (main.subcategories || []).find((s) =>
+        s.slug === rawSub || String(s._id) === rawSub
+      );
       if (sub) {
         activeCategorySlug = main.slug;
+        activeSubcategorySlug = sub.slug || rawSub;
         break;
       }
     }
