@@ -24,8 +24,10 @@
 }
 
 .hero-banner-frame {
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
+  min-height: 360px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -34,12 +36,100 @@
 }
 
 .hero-banner-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
+  height: 100%;
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
   display: block;
+}
+
+.hero-banner-frame::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(90deg, rgba(20, 4, 10, .78), rgba(20, 4, 10, .34) 48%, rgba(20, 4, 10, .04));
+  pointer-events: none;
+}
+
+.hero-banner-copy {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 max(6vw, calc((100vw - 1320px) / 2));
+  width: min(660px, 72%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(24px, 5vw, 72px) 0;
+  color: #FFF9F3;
+}
+
+.hero-banner-copy h1 {
+  max-width: 14ch;
+  margin: 0;
+  font: 500 clamp(2.4rem, 6vw, 5.8rem)/.98 var(--serif);
+  text-wrap: balance;
+}
+
+.hero-banner-copy p {
+  max-width: 54ch;
+  margin: 20px 0 0;
+  color: rgba(255, 249, 243, .92);
+  font: 400 clamp(.95rem, 1.35vw, 1.15rem)/1.65 var(--sans);
+}
+
+.hero-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.hero-banner-actions a {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  border: 1px solid #C9A94E;
+  text-decoration: none;
+  font: 600 .78rem/1 var(--sans);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  transition: background-color .2s ease, color .2s ease;
+}
+
+.hero-banner-primary {
+  background: #C9A94E;
+  color: #2B0B18;
+}
+
+.hero-banner-secondary {
+  color: #FFF9F3;
+}
+
+.hero-banner-actions a:hover {
+  background: #FFF9F3;
+  color: #2B0B18;
+}
+
+@media (max-width: 640px) {
+  .hero-banner-frame {
+    min-height: 400px;
+    aspect-ratio: auto;
+  }
+
+  .hero-banner-img {
+    object-fit: cover;
+  }
+
+  .hero-banner-copy {
+    inset-inline: 24px;
+    width: auto;
+  }
 }
 
 /* Smooth Image Fade-In & Loading Skeleton */

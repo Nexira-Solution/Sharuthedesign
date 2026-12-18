@@ -28,6 +28,8 @@ export default function CrudManager({
   hideHeaderText = false,
   addLabel = '',
   searchPlaceholder = '',
+  hideAddButton = false,
+  hideDeleteButton = false,
 }) {
   const [items, setItems] = useState([]);
   const [opts, setOpts] = useState({});
@@ -244,13 +246,13 @@ export default function CrudManager({
             {hint && <p className="lead">{hint}</p>}
           </div>
         )}
-        <button
+        {!hideAddButton && <button
           type="button"
           className="btn"
           onClick={() => openForm('new')}
         >
           <Plus size={16} /> {addLabel || `Add ${singular}`}
-        </button>
+        </button>}
       </div>
 
       {err && <div className="alert" role="alert">{err}</div>}
@@ -334,14 +336,14 @@ export default function CrudManager({
                   >
                     <Edit2 size={13} style={{ display: 'inline', marginRight: 4 }} /> Edit
                   </button>
-                  <button
+                  {!hideDeleteButton && <button
                     type="button"
                     className="btn danger sm"
                     onClick={() => setDeleteTarget(it)}
                     title={`Delete ${singular}`}
                   >
                     <Trash2 size={13} style={{ display: 'inline', marginRight: 4 }} /> Delete
-                  </button>
+                  </button>}
                 </div>
               </div>
             );

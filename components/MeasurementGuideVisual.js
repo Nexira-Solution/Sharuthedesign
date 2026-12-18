@@ -12,7 +12,7 @@ export default function MeasurementGuideVisual({
   unit = 'inches',
   stepImage,
 }) {
-  const key = (diagramKey || label || '').toLowerCase();
+  const key = (diagramKey || label || '').toLowerCase().replace(/[_-]+/g, ' ');
   const [imgFailed, setImgFailed] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
 
@@ -119,7 +119,9 @@ const ZONES = [
   ['hip', (k) => k.includes('hip') || k.includes('seat')],
   ['inseam', (k) => k.includes('inseam')],
   ['thigh', (k) => k.includes('thigh')],
+  ['knee', (k) => k.includes('knee')],
   ['ankle', (k) => k.includes('ankle') || k.includes('opening')],
+  ['height', (k) => k.includes('height')],
   ['outseam', (k) => k.includes('length') || k.includes('outseam') || k.includes('floor') || k.includes('pavadai') || k.includes('salwar')],
 ];
 
@@ -226,8 +228,12 @@ function Tape({ id, zone }) {
       return <><Run id={id} x1={180} y1={270} x2={164} y2={415} /><Tag x={46} y={365} w={110} text="Inseam to ankle" /></>;
     case 'thigh':
       return <><Ring id={id} cx={152} cy={310} rx={20} ry={8} /><Tag x={26} y={298} w={102} text="Upper thigh" /></>;
+    case 'knee':
+      return <><Ring id={id} cx={152} cy={354} rx={16} ry={7} /><Tag x={24} y={338} w={92} text="Knee" /></>;
     case 'ankle':
       return <><Ring id={id} cx={150} cy={410} rx={16} ry={6} /><Tag x={22} y={396} w={106} text="Ankle opening" /></>;
+    case 'height':
+      return <><Run id={id} x1={300} y1={28} x2={300} y2={416} cap /><Tag x={226} y={202} w={112} text="Full height" /></>;
     default:
       return <><Run id={id} x1={232} y1={225} x2={226} y2={395} cap /><Tag x={234} y={295} w={116} text="Waist to hem" /></>;
   }

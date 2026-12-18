@@ -4,34 +4,20 @@ import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CheckCircle2, ChevronLeft, ChevronRight, Sparkles, MessageCircle, Check,
-  Edit3, AlertCircle, ShieldCheck, Shirt, Heart, Smile,
+  Edit3, AlertCircle, ShieldCheck,
 } from 'lucide-react';
 import Img from './Img';
 import MeasurementGuideVisual from './MeasurementGuideVisual';
 import { api } from '@/lib/api';
+import { TRACKING_ENABLED } from '@/lib/features';
 import './MeasureWizard.css';
 
 const EASE = [0.22, 1, 0.36, 1];
-
-const AUDIENCE_META = {
-  men: { label: 'Men', icon: Shirt },
-  women: { label: 'Women', icon: Heart },
-  kids: { label: 'Kids', icon: Smile },
-};
 
 const FITS = [
   ['Slim Fit', 'Fitted, with minimum ease for a sharp modern look.'],
   ['Regular Fit', 'Classic tailoring with balanced comfort.'],
   ['Relaxed Fit', 'Generous traditional fit with ample room.'],
-];
-
-const OCCASIONS = [
-  'Wedding Reception',
-  'Muhurtham / Temple Wedding',
-  'Housewarming / Pooja',
-  'Executive Daily Office',
-  'Birthday / Anniversary',
-  'Other',
 ];
 
 const blankForm = {
@@ -47,6 +33,16 @@ const blankForm = {
   notes: '',
 };
 
+const boundsInUnit = (field, targetUnit, guideUnit) => {
+  const configuredUnit = field.unit || guideUnit || targetUnit;
+  if (configuredUnit === targetUnit) return { minValue: field.minValue, maxValue: field.maxValue };
+  const factor = targetUnit === 'cm' ? 2.54 : 1 / 2.54;
+  return {
+    minValue: field.minValue == null ? undefined : field.minValue * factor,
+    maxValue: field.maxValue == null ? undefined : field.maxValue * factor,
+  };
+};
+
 const Alert = ({ children }) => (
   <div className="mw-alert" role="alert">
     <AlertCircle size={16} aria-hidden="true" /> <span>{children}</span>
@@ -60,33 +56,45 @@ export default function MeasureWizard({
   initialAudience = '',
   initialPiece = '',
   whatsapp = '',
+  initialCategory = '',
+  occasions = [],
 }) {
-  // Only Men, Women, Kids (Family & Groups removed)
-  const audienceCards = useMemo(() => {
-    const keys = ['men', 'women', 'kids'];
-    return keys
-      .map((key) => {
-        const treeCat = categoryTree.find((c) => c.audience === key || c.slug === key);
-        const audGuides = guides.filter((g) => g.audience === key);
-        const fallbackImg = audGuides.find((g) => g.coverImage)?.coverImage || '';
-        const garmentNames = audGuides.map((g) => g.title).slice(0, 4).join(', ');
-        return {
-          key,
-          label: treeCat?.name || AUDIENCE_META[key].label,
-          icon: AUDIENCE_META[key].icon,
-          cover: treeCat?.image || fallbackImg,
-          note: garmentNames || treeCat?.description || '',
-          guideCount: audGuides.length,
-        };
-      })
-      .filter((c) => c.guideCount > 0 || c.cover);
-  }, [categoryTree, guides]);
+  const parentCategories = (categoryTree.length ? categoryTree : categories)
+    .filter((category) => !category.parent)
+    .filter((category) => ['men', 'women', 'kids'].some((audience) =>
+      [category.audience, category.slug, category.name]
+        .some((value) => String(value || '').toLowerCase() === audience)
+    ));
+  const audienceCards = useMemo(() => parentCategories.map((category) => {
+    const categoryId = String(category._id || '');
+    const categoryGuides = guides.filter((guide) => {
+      const guideParent = guide.parentCategory;
+      const guideParentId = typeof guideParent === 'object' ? String(guideParent._id || '') : String(guideParent || '');
+      return guideParentId === categoryId || guide.audience === category.slug;
+    });
+    return {
+      key: category.slug || categoryId,
+      id: categoryId,
+      label: category.name,
+      cover: category.image || categoryGuides.find((guide) => guide.coverImage)?.coverImage || '',
+      note: category.description || '',
+      guideCount: categoryGuides.length,
+    };
+  }), [guides, categoryTree, categories]);
 
-  const validInitial = ['men', 'women', 'kids'].includes(initialAudience) ? initialAudience : '';
-  const [audience, setAudience] = useState(validInitial);
-  const [guide, setGuide] = useState(() =>
-    validInitial ? guides.find((g) => g.audience === validInitial) || null : null
+  const initialKey = initialCategory || initialAudience || '';
+  const validInitial = parentCategories.find((category) =>
+    category.slug === initialKey || String(category._id) === initialKey ||
+    String(category.audience || '').toLowerCase() === String(initialKey).toLowerCase()
   );
+  const [audience, setAudience] = useState(validInitial?.slug || validInitial?._id || initialAudience || '');
+  const [guide, setGuide] = useState(() => {
+    if (!validInitial) return null;
+    return guides.find((item) => {
+      const parentId = typeof item.parentCategory === 'object' ? item.parentCategory?._id : item.parentCategory;
+      return String(parentId || '') === String(validInitial._id) || item.audience === validInitial.slug;
+    }) || null;
+  });
   const [currentStep, setCurrentStep] = useState(0);
   // Preserve measurements per guide ID so switching garments or navigating steps never loses input
   const [valuesByGuide, setValuesByGuide] = useState({});
@@ -96,11 +104,6 @@ export default function MeasureWizard({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [doneData, setDoneData] = useState(null);
-
-  const audienceGuides = useMemo(
-    () => guides.filter((g) => g.audience === audience),
-    [guides, audience]
-  );
 
   const values = useMemo(
     () => (guide ? valuesByGuide[guide._id] || {} : {}),
@@ -117,29 +120,30 @@ export default function MeasureWizard({
 
   // 1 = who, 2 = measure, 3 = review
   const stage = !audience || !guide ? 1 : !isReviewing ? 2 : 3;
-  const audLabel = audienceCards.find((a) => a.key === audience)?.label || AUDIENCE_META[audience]?.label;
+  const audLabel = audienceCards.find((a) => a.key === audience)?.label || audience;
 
   const pickAudience = (key) => {
     setErr('');
-    setAudience(key);
-    const matching = guides.filter((g) => g.audience === key);
+    const card = audienceCards.find((item) => item.key === key);
+    const matching = guides.filter((item) => {
+      const parentId = typeof item.parentCategory === 'object' ? item.parentCategory?._id : item.parentCategory;
+      return card ? String(parentId || '') === card.id : item.audience === key;
+    });
     const chosen = matching[0] || null;
+    if (!chosen) {
+      setErr(`A measurement guide for ${card?.label || key} is not available yet. Please contact the studio.`);
+      return;
+    }
+    setAudience(key);
     setGuide(chosen);
     setCurrentStep(0);
     if (chosen?.unit) setUnit(chosen.unit);
     setIsReviewing(false);
   };
 
-  const pickGarment = (g) => {
-    setErr('');
-    setGuide(g);
-    setCurrentStep(0);
-    setIsReviewing(false);
-  };
-
   useEffect(() => {
     if (validInitial && !guide && guides.length > 0) {
-      pickAudience(validInitial);
+      pickAudience(validInitial.slug || String(validInitial._id));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [validInitial, guides]);
@@ -148,7 +152,10 @@ export default function MeasureWizard({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [stage, currentStep, isReviewing, doneData]);
 
-  const setField = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const setField = (k) => (e) => {
+    const value = k === 'phone' ? e.target.value.replace(/\D/g, '').slice(0, 10) : e.target.value;
+    setForm({ ...form, [k]: value });
+  };
   const resetToStart = () => {
     setErr('');
     setAudience('');
@@ -183,12 +190,21 @@ export default function MeasureWizard({
   const handleNextStep = (e) => {
     if (e) e.preventDefault();
     const cur = values[currentStep];
-    if (!cur || parseFloat(cur) <= 0) {
-      setErr(`Please enter your ${guide.steps[currentStep]?.label} measurement to continue.`);
+    const numeric = Number(cur);
+    const bounds = step ? boundsInUnit(step, unit, guide?.unit) : {};
+    const valid = Number.isFinite(numeric) && numeric > 0 &&
+      (bounds.minValue == null || numeric >= bounds.minValue) &&
+      (bounds.maxValue == null || numeric <= bounds.maxValue);
+    if (step?.isRequired !== false && !valid) {
+      setErr(`Please enter your ${enabledSteps[currentStep]?.label} measurement to continue.`);
+      return;
+    }
+    if (cur && (!Number.isFinite(numeric) || numeric <= 0 || (bounds.minValue != null && numeric < bounds.minValue) || (bounds.maxValue != null && numeric > bounds.maxValue))) {
+      setErr(`Enter a positive number${bounds.minValue != null ? ` of at least ${bounds.minValue.toFixed(1)} ${unit}` : ''}${bounds.maxValue != null ? ` and no more than ${bounds.maxValue.toFixed(1)} ${unit}` : ''}.`);
       return;
     }
     setErr('');
-    if (currentStep < guide.steps.length - 1) setCurrentStep((p) => p + 1);
+    if (currentStep < enabledSteps.length - 1) setCurrentStep((p) => p + 1);
     else setIsReviewing(true);
   };
 
@@ -196,7 +212,7 @@ export default function MeasureWizard({
     setErr('');
     if (isReviewing) {
       setIsReviewing(false);
-      setCurrentStep(guide.steps.length - 1);
+      setCurrentStep(enabledSteps.length - 1);
     } else if (currentStep > 0) {
       setCurrentStep((p) => p - 1);
     }
@@ -212,12 +228,28 @@ export default function MeasureWizard({
     e.preventDefault();
     setErr('');
     setBusy(true);
-    const measurementList = guide.steps.map((s, i) => ({
+    const invalidField = enabledSteps.find((field, i) => {
+      const raw = values[i];
+      if (!raw && field.isRequired === false) return false;
+      const number = Number(raw);
+      const bounds = boundsInUnit(field, unit, guide?.unit);
+      return !Number.isFinite(number) || number <= 0 ||
+        (bounds.minValue != null && number < bounds.minValue) ||
+        (bounds.maxValue != null && number > bounds.maxValue);
+    });
+    if (invalidField) {
+      setErr(`Please enter a valid positive value for ${invalidField.label}.`);
+      setIsReviewing(false);
+      setCurrentStep(enabledSteps.indexOf(invalidField));
+      setBusy(false);
+      return;
+    }
+    const measurementList = enabledSteps.map((s, i) => ({
       label: s.label,
       value: values[i] || '0',
       unit,
       stepIndex: i + 1,
-    }));
+    })).filter((measurement, i) => enabledSteps[i].isRequired !== false || values[i]);
     try {
       const res = await api('/api/submissions', 'POST', {
         ...form,
@@ -241,6 +273,10 @@ export default function MeasureWizard({
       setBusy(false);
     }
   }
+
+  const enabledSteps = useMemo(() => (guide?.steps || [])
+    .filter((step) => step.isEnabled !== false)
+    .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)), [guide]);
 
   /* ---------- Confirmation ---------- */
   if (doneData) {
@@ -292,9 +328,11 @@ export default function MeasureWizard({
           >
             <MessageCircle size={18} /> Send to Tailor on WhatsApp
           </a>
-          <Link href={`/track?q=${encodeURIComponent(doneData.ticketId)}`} className="mw-btn mw-ghost">
-            Track Order Status
-          </Link>
+          {TRACKING_ENABLED && (
+            <Link href={`/track?q=${encodeURIComponent(doneData.ticketId)}`} className="mw-btn mw-ghost">
+              Track Order Status
+            </Link>
+          )}
           <button
             type="button"
             className="mw-btn mw-ghost"
@@ -312,9 +350,8 @@ export default function MeasureWizard({
     );
   }
 
-  const step = guide?.steps?.[currentStep];
   const progressPercent = guide
-    ? Math.round(((currentStep + (isReviewing ? 1 : 0)) / Math.max(1, guide.steps.length)) * 100)
+    ? Math.round(((currentStep + (isReviewing ? 1 : 0)) / Math.max(1, enabledSteps.length)) * 100)
     : 0;
   const tabCls = (n) => `mw-tab ${stage === n ? 'mw-tabOn' : stage > n ? 'mw-tabDone' : ''}`;
 
@@ -336,6 +373,8 @@ export default function MeasureWizard({
       </button>
     </div>
   );
+
+  const step = enabledSteps[currentStep];
 
   return (
     <div className="mw-root">
@@ -378,7 +417,7 @@ export default function MeasureWizard({
             <div className="mw-pmeta">
               <span>{isReviewing ? 'All measurements recorded' : step?.label}</span>
               <span>
-                {isReviewing ? '100%' : `${currentStep + 1} of ${guide.steps.length}`}
+                {isReviewing ? '100%' : `${currentStep + 1} of ${enabledSteps.length}`}
               </span>
             </div>
           </div>
@@ -401,33 +440,28 @@ export default function MeasureWizard({
             </div>
 
             <div className="mw-audGrid">
-              {audienceCards.map((a, idx) => {
-                const Icon = a.icon;
-                return (
-                  <motion.button
-                    key={a.key}
-                    type="button"
-                    className="mw-aud"
-                    onClick={() => pickAudience(a.key)}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, delay: idx * 0.08, ease: EASE }}
-                    whileHover={{ y: -4 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    <div className="mw-audPic">
-                      <Img src={a.cover} alt={a.label} w={700} />
-                      <span className="mw-audBadge">
-                        <Icon size={18} aria-hidden="true" />
-                      </span>
-                    </div>
-                    <h3>{a.label}</h3>
-                    <span>Start measuring</span>
-                    {a.note && <p className="mw-audNote">{a.note}</p>}
-                  </motion.button>
-                );
-              })}
+              {audienceCards.map((a, idx) => (
+                <motion.button
+                  key={a.key}
+                  type="button"
+                  className="mw-aud"
+                  onClick={() => pickAudience(a.key)}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: idx * 0.08, ease: EASE }}
+                  whileHover={{ y: -4 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  <div className="mw-audPic">
+                    <Img src={a.cover} alt={a.label} w={700} />
+                  </div>
+                  <h3>{a.label}</h3>
+                  <span>Start measuring</span>
+                  {a.note && <p className="mw-audNote">{a.note}</p>}
+                </motion.button>
+              ))}
             </div>
+            {err && <div className="mw-stageAlert"><Alert>{err}</Alert></div>}
           </motion.div>
         )}
 
@@ -447,56 +481,12 @@ export default function MeasureWizard({
               {unitToggle}
             </div>
 
-            {/* Dynamic Garment List from Backend */}
-            {audienceGuides.length > 1 && (
-              <div className="mw-garmentSection">
-                <span className="mw-garmentLabel">Select Garment</span>
-                <div className="mw-garmentList" role="tablist" aria-label="Garment types">
-                  {audienceGuides.map((g) => {
-                    const active = g._id === guide._id;
-                    return (
-                      <button
-                        key={g._id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        className={`mw-garmentBtn ${active ? 'mw-garmentOn' : ''}`}
-                        onClick={() => pickGarment(g)}
-                      >
-                        {g.title}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <div className="mw-pills">
-              {guide.steps.map((s, idx) => {
-                const hasVal = values[idx] && parseFloat(values[idx]) > 0;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    className={`mw-pill ${idx === currentStep ? 'mw-active' : ''} ${
-                      hasVal ? 'mw-filled' : ''
-                    }`}
-                    onClick={() => jumpToStep(idx)}
-                  >
-                    <b>{hasVal && idx !== currentStep ? <Check size={14} /> : idx + 1}</b>
-                    <span>{s.label}</span>
-                    {hasVal && <em>{values[idx]}</em>}
-                  </button>
-                );
-              })}
-            </div>
-
             <div className="mw-stepGrid">
               <div className="mw-visual">
                 <MeasurementGuideVisual
                   diagramKey={step.diagramKey || step.label}
                   label={step.label}
-                  instruction={step.instruction}
+                  instruction={step.instruction || step.description}
                   tip={step.tip}
                   typicalRange={step.typicalRange}
                   unit={unit}
@@ -509,7 +499,7 @@ export default function MeasureWizard({
                   <p className="mw-garment">{guide.title}</p>
                   <h2>{step.label}</h2>
                 </div>
-                {step.instruction && <p className="mw-instr">{step.instruction}</p>}
+                {(step.description || step.instruction) && <p className="mw-instr">{step.description || step.instruction}</p>}
 
                 <div className="mw-inputCard">
                   <label htmlFor="current-measure-input">
@@ -522,9 +512,8 @@ export default function MeasureWizard({
                       type="number"
                       inputMode="decimal"
                       step="0.1"
-                      min="0.1"
-                      autoFocus
-                      required
+                      min="0.01"
+                      required={step.isRequired !== false}
                       value={values[currentStep] || ''}
                       onChange={(e) => {
                         setErr('');
@@ -570,7 +559,7 @@ export default function MeasureWizard({
                       </button>
                     )}
                     <button type="button" className="mw-btn" onClick={handleNextStep}>
-                      {currentStep < guide.steps.length - 1 ? (
+                      {currentStep < enabledSteps.length - 1 ? (
                         <>
                           Next <ChevronRight size={18} />
                         </>
@@ -580,28 +569,6 @@ export default function MeasureWizard({
                     </button>
                   </div>
                 </div>
-
-                {currentStep > 0 && (
-                  <div className="mw-recorded">
-                    <h4>Recorded so far</h4>
-                    <div className="mw-chips">
-                      {guide.steps.slice(0, currentStep).map((s, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          className="mw-chipBtn"
-                          onClick={() => jumpToStep(i)}
-                        >
-                          {s.label}:{' '}
-                          <b>
-                            {values[i]} {unit}
-                          </b>{' '}
-                          <Edit3 size={12} />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           </motion.div>
@@ -638,7 +605,7 @@ export default function MeasureWizard({
                   <span className="mw-unitTag">{unit.toUpperCase()}</span>
                 </div>
                 <div className="mw-sheet">
-                  {guide.steps.map((s, i) => (
+                  {enabledSteps.map((s, i) => (
                     <div key={i} className="mw-cell">
                       <span>
                         <small>{i + 1}</small>
@@ -689,14 +656,18 @@ export default function MeasureWizard({
                     />
                   </div>
                   <div className="mw-field">
-                    <label htmlFor="ph">WhatsApp number with country code *</label>
+                    <label htmlFor="ph">WhatsApp number (10 digits) *</label>
                     <input
                       id="ph"
                       required
                       type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]{10}"
+                      minLength={10}
+                      maxLength={10}
                       value={form.phone}
                       onChange={setField('phone')}
-                      placeholder="+91 98401 23456"
+                      placeholder="9876543210"
                       autoComplete="tel"
                     />
                   </div>
@@ -731,15 +702,10 @@ export default function MeasureWizard({
                     />
                   </div>
                   <div className="mw-field">
-                    <label htmlFor="occ">What is it for?</label>
+                    <label htmlFor="occ">Occasion</label>
                     <select id="occ" value={form.occasion} onChange={setField('occasion')}>
                       <option value="">Select occasion</option>
-                      {categories.map((c) => (
-                        <option key={c._id || c.slug} value={c.name}>
-                          {c.name}
-                        </option>
-                      ))}
-                      {OCCASIONS.map((o) => (
+                      {(occasions || []).map((o) => (
                         <option key={o} value={o}>
                           {o}
                         </option>

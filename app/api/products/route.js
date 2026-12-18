@@ -19,7 +19,10 @@ export async function GET(req) {
     const q = {};
     const andClauses = [];
 
-    if (!admin) q.active = true;
+    if (!admin) {
+      q.active = true;
+      q.isVisible = { $ne: false };
+    }
 
     const audience = sp.get('audience');
     if (audience) andClauses.push({ audience });
@@ -52,6 +55,13 @@ export async function GET(req) {
 
     const featured = sp.get('featured');
     if (featured === 'true') q.featured = true;
+
+    const showInGallery = sp.get('showInGallery');
+    if (showInGallery === 'true') {
+      q.showInGallery = true;
+      q.active = true;
+      q.isVisible = true;
+    }
 
     const s = sp.get('q');
     if (s) {
@@ -95,4 +105,25 @@ export async function GET(req) {
   }
 }
 
-export const POST = base.POST;
+export async function POST(req) {
+  try {
+    if (!(await isAdmin())) return json({ error: 'Please log in as admin' }, 401);
+    await dbConnect();
+    const body = await req.json();
+    const name = String(body.name || '').trim();
+    if (!name) return json({ error: 'Product name is required.' }, 400);
+    const { slugify } = await import('@/lib/utils');
+    let slug = slugify(body.slug || name) || 'product';
+    let n = 1;
+    while (await Product.exists({ slug })) slug = `${slugify(body.slug || name)}-${++n}`;
+    body.slug = slug;
+    body.showInGallery = body.showInGallery === true;
+    body.isVisible = body.active !== false && body.isVisible !== false;
+    if (!body.isVisible) body.active = false;
+    delete body._id;
+    delete body.createdAt;
+    delete body.updatedAt;
+    const created = await Product.create(body);
+    return json(await Product.findById(created._id).populate('category').populate('subcategory').lean(), 201);
+  } catch (e) { return fail(e); }
+}

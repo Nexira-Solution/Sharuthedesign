@@ -54,7 +54,8 @@ export function StepsEditor({ value = [], onChange }) {
   const set = (i, patch) => onChange(value.map((s, n) => (n === i ? { ...s, ...patch } : s)));
   const move = (i, d) => {
     const j = i + d; if (j < 0 || j >= value.length) return;
-    const a = [...value]; [a[i], a[j]] = [a[j], a[i]]; onChange(a);
+    const a = [...value]; [a[i], a[j]] = [a[j], a[i]];
+    onChange(a.map((step, index) => ({ ...step, displayOrder: index })));
   };
   return (
     <div>
@@ -70,17 +71,23 @@ export function StepsEditor({ value = [], onChange }) {
           </div>
           <div className="grid">
             <div>
-              <div className="field"><label>Name (e.g. Neck, Chest, Sleeve Length)</label><input value={s.label} onChange={(e) => set(i, { label: e.target.value })} /></div>
+              <div className="field"><label>Measurement Name *</label><input required value={s.name || s.label || ''} onChange={(e) => set(i, { name: e.target.value, label: e.target.value })} /></div>
+              <div className="field"><label>Customer Label</label><input value={s.label || ''} onChange={(e) => set(i, { label: e.target.value })} /></div>
+              <div className="field"><label>Description (optional)</label><textarea value={s.description || ''} onChange={(e) => set(i, { description: e.target.value })} /></div>
               <div className="field"><label>How to measure</label><textarea value={s.instruction || ''} onChange={(e) => set(i, { instruction: e.target.value })} /></div>
               <div className="field"><label>Tip (optional)</label><input value={s.tip || ''} onChange={(e) => set(i, { tip: e.target.value })} /></div>
-              <div className="field"><label>Typical range (e.g. 36.0 - 46.0 in)</label><input value={s.typicalRange || ''} onChange={(e) => set(i, { typicalRange: e.target.value })} placeholder="e.g. 36.0 - 46.0 in" /></div>
-              <div className="field"><label>Default diagram key (neck, chest, shoulder, full_sleeve, half_sleeve, waist, hip, inseam, outseam, kurta_length)</label><input value={s.diagramKey || ''} onChange={(e) => set(i, { diagramKey: e.target.value })} placeholder="e.g. chest" /></div>
+              <div className="field"><label>Display Order</label><input type="number" min="0" value={s.displayOrder ?? i} onChange={(e) => set(i, { displayOrder: Number(e.target.value) })} /></div>
+              <div className="field"><label>Minimum (optional)</label><input type="number" min="0" step="any" value={s.minValue ?? ''} onChange={(e) => set(i, { minValue: e.target.value === '' ? undefined : Number(e.target.value) })} /></div>
+              <div className="field"><label>Maximum (optional)</label><input type="number" min="0" step="any" value={s.maxValue ?? ''} onChange={(e) => set(i, { maxValue: e.target.value === '' ? undefined : Number(e.target.value) })} /></div>
+              <div className="field"><label>Unit override</label><select value={s.unit || ''} onChange={(e) => set(i, { unit: e.target.value })}><option value="">Use guide unit</option><option value="cm">CM</option><option value="inches">Inches</option></select></div>
+              <label className="check"><input type="checkbox" checked={s.isRequired !== false} onChange={(e) => set(i, { isRequired: e.target.checked })} /> Required</label>
+              <label className="check"><input type="checkbox" checked={s.isEnabled !== false} onChange={(e) => set(i, { isEnabled: e.target.checked })} /> Enabled</label>
             </div>
             <div><label style={{ fontSize: '.9rem' }}>Custom measurement diagram / photo (overrides default diagram)</label><ImageUpload value={s.image} onChange={(image) => set(i, { image })} folder="measurements" /></div>
           </div>
         </div>
       ))}
-      <button type="button" className="btn ghost sm" onClick={() => onChange([...value, { label: '', instruction: '', tip: '', image: '' }])}>+ Add measurement</button>
+      <button type="button" className="btn ghost sm" onClick={() => onChange([...value, { label: '', name: '', instruction: '', description: '', tip: '', image: '', isRequired: true, isEnabled: true, displayOrder: value.length }])}>+ Add measurement</button>
     </div>
   );
 }

@@ -21,8 +21,18 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { digits } from '@/lib/utils';
+import { TRACKING_ENABLED } from '@/lib/features';
 
 export default function TrackPage() {
+  if (!TRACKING_ENABLED) {
+    return (
+      <main className="container" style={{ minHeight: '55vh', paddingBlock: 80, textAlign: 'center' }}>
+        <h1>Order tracking is coming soon</h1>
+        <p className="lead">Please contact the studio directly for an order update.</p>
+        <Link href="/contact" className="btn" style={{ marginTop: 20 }}>Contact the studio</Link>
+      </main>
+    );
+  }
   return (
     <Suspense fallback={<div className="container" style={{ padding: '60px 0', textAlign: 'center' }}>Loading tracking portal...</div>}>
       <TrackContent />

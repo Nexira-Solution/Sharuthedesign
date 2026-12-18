@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { digits } from '@/lib/utils';
+import { TRACKING_ENABLED } from '@/lib/features';
 import css from './Footer.module.css';
 
 const Instagram = ({ size = 18 }) => (
@@ -16,7 +17,7 @@ const Facebook = ({ size = 18 }) => (
 
 export default function Footer({ s = {} }) {
   const rawLinks = s.footerLinks || [];
-  const links = rawLinks.filter((l) => l.href !== '/gallery');
+  const links = rawLinks.filter((l) => l.href !== '/gallery' && (TRACKING_ENABLED || l.href !== '/track'));
   const style = {
     ...(s.colorDark && { '--f-bg': s.colorDark }),
     ...(s.colorAccent && { '--f-accent': s.colorAccent }),

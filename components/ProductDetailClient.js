@@ -13,9 +13,7 @@ import {
   ZoomIn,
   ZoomOut,
   Ruler,
-  MessageCircle,
   Sparkles,
-  Palette,
 } from 'lucide-react';
 import { audienceLabel, optimize } from '@/lib/utils';
 import css from '@/app/(site)/collections/[slug]/product.module.css';
@@ -23,79 +21,18 @@ import collectionCss from '@/app/(site)/collections/collections.module.css';
 
 const EASE = [0.22, 1, 0.36, 1];
 
-const COLOR_MAP = {
-  obsidian: '#18181B',
-  black: '#161618',
-  charcoal: '#2E2F34',
-  navy: '#102E50',
-  midnight: '#122240',
-  blue: '#1E467A',
-  royal: '#1F3A73',
-  maroon: '#4E1426',
-  burgundy: '#3B101F',
-  wine: '#5A162B',
-  crimson: '#8B182C',
-  red: '#9A1D2F',
-  ruby: '#7B112B',
-  emerald: '#123C2B',
-  green: '#2A4D36',
-  olive: '#5A6641',
-  sage: '#6E7D5E',
-  ivory: '#EDE2CE',
-  cream: '#F3E9D8',
-  offwhite: '#F5EFE4',
-  white: '#F7F4EE',
-  champagne: '#DFC99B',
-  beige: '#D8C5A8',
-  gold: '#D6B34A',
-  mustard: '#C49A34',
-  rose: '#C68A8B',
-  pink: '#D89AA4',
-  blush: '#E4B7BC',
-  lavender: '#9B89B3',
-  purple: '#4E2A5C',
-  plum: '#4A1D3D',
-  peach: '#E4A88B',
-  rust: '#944329',
-  bronze: '#8B5A3C',
-  brown: '#563928',
-  teal: '#155052',
-  silver: '#BFC2C6',
-  grey: '#7C7F84',
-  gray: '#7C7F84',
-};
-
-function resolveSwatchColor(label = '') {
-  const s = String(label).trim();
-  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s)) return s;
-  const low = s.toLowerCase().replace(/[^a-z]/g, '');
-  if (COLOR_MAP[low]) return COLOR_MAP[low];
-  const words = s.toLowerCase().split(/\s+/);
-  for (let i = words.length - 1; i >= 0; i -= 1) {
-    const clean = words[i].replace(/[^a-z]/g, '');
-    if (COLOR_MAP[clean]) return COLOR_MAP[clean];
-  }
-  // Deterministic couture fallback hue for unrecognized custom color names
-  const hash = [...s].reduce((acc, ch) => acc + ch.charCodeAt(0) * 17, 0);
-  const palette = ['#350817', '#102E50', '#123C2B', '#8B5A3C', '#D6B34A', '#5A162B'];
-  return palette[hash % palette.length];
-}
-
 export default function ProductDetailClient({
   product,
   related = [],
-  whatsappNumber = '',
 }) {
   const reduce = useReducedMotion();
   const images = (product.images || []).filter(Boolean);
-  const colors = (product.colors || []).filter(Boolean);
   const aud = ['men', 'women', 'kids'].includes(product.audience) ? product.audience : 'women';
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [imgErrors, setImgErrors] = useState({});
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxZoomed, setLightboxZoomed] = useState(false);
-  const [selectedColor, setSelectedColor] = useState(colors[0] || '');
 
   const thumbRailRef = useRef(null);
   const relatedTrackRef = useRef(null);
@@ -113,7 +50,6 @@ export default function ProductDetailClient({
 
   useEffect(() => {
     setActiveIdx(0);
-    setSelectedColor((product.colors || [])[0] || '');
     setImgErrors({});
     setLightboxOpen(false);
     setLightboxZoomed(false);
@@ -150,20 +86,6 @@ export default function ProductDetailClient({
       thumbRailRef.current.scrollBy({ top: dir * 96, behavior: 'smooth' });
     }
   };
-
-  const waDigits = String(whatsappNumber || '').replace(/[^0-9]/g, '');
-  const waParts = [
-    `Hello Sharu The Design Studio, I would like to consult on bespoke tailoring for "${product.name}".`,
-    product.category?.name ? `Category: ${product.category.name}` : `Collection: ${audienceLabel(aud)}`,
-    product.subcategory?.name && product.subcategory.name !== product.category?.name
-      ? `Style: ${product.subcategory.name}`
-      : '',
-    product.fabric ? `Craft & Fabric: ${product.fabric}` : '',
-    selectedColor ? `Selected Palette: ${selectedColor}` : '',
-  ].filter(Boolean);
-  const waHref = waDigits
-    ? `https://wa.me/${waDigits}?text=${encodeURIComponent(waParts.join('\n'))}`
-    : null;
 
   const measureHref = `/measurements?audience=${aud}&piece=${encodeURIComponent(product.name)}`;
 
@@ -369,75 +291,12 @@ export default function ProductDetailClient({
               <p className={css.productDesc}>{product.description}</p>
             )}
 
-            {/* Craft & Fabric + Palette Options */}
-            {(product.fabric || colors.length > 0) && (
-              <div
-                className={`${css.specGrid} ${
-                  product.fabric && colors.length > 0 ? css.specGridTwo : ''
-                }`}
-              >
-                {product.fabric && (
-                  <div className={css.specBox}>
-                    <div className={css.specLabel}>
-                      <Sparkles size={14} aria-hidden="true" />
-                      <span>CRAFT &amp; FABRIC</span>
-                    </div>
-                    <p className={css.specValue}>{product.fabric}</p>
-                  </div>
-                )}
-
-                {colors.length > 0 && (
-                  <div className={css.specBox}>
-                    <div className={css.specLabel}>
-                      <Palette size={14} aria-hidden="true" />
-                      <span>PALETTE OPTIONS</span>
-                    </div>
-                    <div className={css.swatchRow} role="radiogroup" aria-label="Select palette option">
-                      {colors.map((colorName) => {
-                        const isSelected = selectedColor === colorName;
-                        const swatchHex = resolveSwatchColor(colorName);
-                        return (
-                          <button
-                            key={colorName}
-                            type="button"
-                            role="radio"
-                            aria-checked={isSelected}
-                            aria-label={colorName}
-                            title={colorName}
-                            className={`${css.swatchBtn} ${isSelected ? css.swatchBtnActive : ''}`}
-                            style={{ backgroundColor: swatchHex }}
-                            onClick={() => setSelectedColor(colorName)}
-                          />
-                        );
-                      })}
-                    </div>
-                    {selectedColor && (
-                      <span className={css.swatchName}>{selectedColor}</span>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* CTA Buttons Row */}
             <div className={css.actionsRow}>
               <Link href={measureHref} className={css.primaryBtn}>
                 <Ruler size={17} aria-hidden="true" />
                 <span>Give Your Measurement</span>
               </Link>
-
-              {waHref && (
-                <a
-                  href={waHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={css.secondaryBtn}
-                  aria-label="Consult on WhatsApp"
-                >
-                  <MessageCircle size={17} aria-hidden="true" />
-                  <span>Consult on WhatsApp</span>
-                </a>
-              )}
             </div>
           </div>
         </motion.div>

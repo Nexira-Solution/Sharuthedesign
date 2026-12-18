@@ -1,8 +1,8 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRef } from 'react';
 import Link from 'next/link';
-import { motion, useAnimationFrame, useMotionValue, useReducedMotion } from 'framer-motion';
-import { ArrowRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
 import { optimize } from '@/lib/utils';
 import css from './SignatureCollections.module.css';
 
@@ -49,71 +49,59 @@ function SlantedCard({ item, color }) {
   );
 }
 
-function MarqueeRow({ items, direction = -1, speed = 42, nudgeSignal }) {
-  const trackRef = useRef(null);
-  const pausedRef = useRef(false);
-  const halfWidthRef = useRef(0);
-  const x = useMotionValue(0);
-  const prefersReduced = useReducedMotion();
-  const [isMobile, setIsMobile] = useState(false);
+function MarqueeRow({ items, rowLabel }) {
+  const viewportRef = useRef(null);
+  const dragRef = useRef(null);
+  const draggedRef = useRef(false);
 
-  const duplicated = useMemo(() => [...items, ...items], [items]);
+  const startDrag = (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, lastX: event.clientX, startScroll: viewportRef.current?.scrollLeft || 0 };
+    draggedRef.current = false;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
 
-  const measure = useCallback(() => {
-    if (!trackRef.current) return;
-    const half = trackRef.current.scrollWidth / 2;
-    halfWidthRef.current = half;
-    // Start rightward row cleanly offset so both edges have visible partial cards
-    if (direction > 0 && x.get() === 0 && half > 0) {
-      x.set(-half / 2);
+  const moveDrag = (event) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (Math.abs(event.clientX - drag.startX) > 4) draggedRef.current = true;
+    drag.lastX = event.clientX;
+    if (draggedRef.current && viewportRef.current) {
+      viewportRef.current.scrollLeft = drag.startScroll - (event.clientX - drag.startX);
     }
-  }, [direction, x]);
+  };
 
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth <= 768);
-    check();
-    measure();
-    window.addEventListener('resize', check);
-    window.addEventListener('resize', measure);
-    return () => {
-      window.removeEventListener('resize', check);
-      window.removeEventListener('resize', measure);
-    };
-  }, [measure, duplicated.length]);
-
-  useEffect(() => {
-    if (!nudgeSignal || !halfWidthRef.current) return;
-    const half = halfWidthRef.current;
-    let next = x.get() + nudgeSignal;
-    if (next <= -half) next += half;
-    if (next >= 0) next -= half;
-    x.set(next);
-  }, [nudgeSignal, x]);
-
-  useAnimationFrame((_, delta) => {
-    if (prefersReduced || pausedRef.current) return;
-    const half = halfWidthRef.current || (trackRef.current ? trackRef.current.scrollWidth / 2 : 0);
-    if (!half) return;
-    halfWidthRef.current = half;
-
-    const pxPerSec = isMobile ? speed * 0.72 : speed;
-    const step = direction * pxPerSec * (Math.min(delta, 50) / 1000);
-    let next = x.get() + step;
-    if (next <= -half) next += half;
-    if (next > 0) next -= half;
-    x.set(next);
-  });
+  const endDrag = (event) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+  };
 
   return (
     <div
+      ref={viewportRef}
       className={css.marqueeViewport}
-      onMouseEnter={() => { pausedRef.current = true; }}
-      onMouseLeave={() => { pausedRef.current = false; }}
-      onFocusCapture={() => { pausedRef.current = true; }}
-      onBlurCapture={() => { pausedRef.current = false; }}
+      role="region"
+      aria-label={rowLabel}
+      onPointerDown={startDrag}
+      onPointerMove={moveDrag}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onWheel={(event) => {
+        if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+          event.preventDefault();
+          event.currentTarget.scrollLeft += event.deltaY;
+        }
+      }}
+      onClickCapture={(event) => {
+        if (draggedRef.current) {
+          event.preventDefault();
+          event.stopPropagation();
+          draggedRef.current = false;
+        }
+      }}
     >
-      <motion.div ref={trackRef} className={css.marqueeTrack} style={{ x }}>
-        {duplicated.map((item, idx) => (
+      <div className={css.marqueeTrack}>
+        {items.map((item, idx) => (
           <div key={`${item.id}-${idx}`} className={css.cardSlot}>
             <SlantedCard
               item={item}
@@ -121,20 +109,16 @@ function MarqueeRow({ items, direction = -1, speed = 42, nudgeSignal }) {
             />
           </div>
         ))}
-      </motion.div>
+      </div>
     </div>
   );
 }
 
 export default function SignatureCollections({
-  eyebrow = 'SIGNATURE CAMPAIGN',
   title = 'The Signature Collections',
   subtitle = '',
   items = [],
 }) {
-  const [nudgeLeft, setNudgeLeft] = useState(0);
-  const [nudgeRight, setNudgeRight] = useState(0);
-
   if (!items.length) return null;
 
   // Split dynamic backend collections cleanly into two distinct horizontal rows
@@ -166,11 +150,6 @@ export default function SignatureCollections({
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 0.72, ease: EASE }}
         >
-          <div className={css.eyebrowRow}>
-            <span className={css.eyebrowLine} aria-hidden="true" />
-            <span className={css.eyebrow}>{eyebrow}</span>
-            <span className={css.eyebrowLine} aria-hidden="true" />
-          </div>
           <h2 id="signature-collections-heading">{title}</h2>
           <div className={css.dividerRow} aria-hidden="true">
             <span className={css.dividerLine} />
@@ -182,36 +161,10 @@ export default function SignatureCollections({
       </div>
 
       <div className={css.marqueeStage}>
-        <button
-          type="button"
-          className={`${css.edgeControl} ${css.edgeLeft}`}
-          onClick={() => {
-            setNudgeLeft((n) => (n ? n + 260 : 260));
-            setNudgeRight((n) => (n ? n - 260 : -260));
-          }}
-          aria-label="Previous signature collections"
-        >
-          <ChevronsLeft size={18} aria-hidden="true" />
-        </button>
-
         <div className={css.rowsStack}>
-          {/* Row 1: Right to Left */}
-          <MarqueeRow items={row1} direction={-1} speed={44} nudgeSignal={nudgeLeft} />
-          {/* Row 2: Left to Right */}
-          <MarqueeRow items={row2} direction={1} speed={40} nudgeSignal={nudgeRight} />
+          <MarqueeRow items={row1} rowLabel="Signature collections, first row" />
+          <MarqueeRow items={row2} rowLabel="Signature collections, second row" />
         </div>
-
-        <button
-          type="button"
-          className={`${css.edgeControl} ${css.edgeRight}`}
-          onClick={() => {
-            setNudgeLeft((n) => (n ? n - 260 : -260));
-            setNudgeRight((n) => (n ? n + 260 : 260));
-          }}
-          aria-label="Next signature collections"
-        >
-          <ChevronsRight size={18} aria-hidden="true" />
-        </button>
       </div>
     </section>
   );

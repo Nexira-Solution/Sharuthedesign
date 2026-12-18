@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-const uri = 'mongodb://sharuthedesignstudio_db_user:2JeLaXqEjInyZnWY@ac-ydmgdbf-shard-00-00.u7gs9yy.mongodb.net:27017,ac-ydmgdbf-shard-00-01.u7gs9yy.mongodb.net:27017,ac-ydmgdbf-shard-00-02.u7gs9yy.mongodb.net:27017/sharu?ssl=true&replicaSet=atlas-aptodr-shard-0&authSource=admin';
+const uri = process.env.MONGODB_URI;
 
 const sampleCats = [
   // MEN
@@ -880,6 +880,10 @@ const sampleSubmissions = [
 ];
 
 async function seed() {
+  if (!uri) throw new Error('MONGODB_URI must be set in the environment.');
+  if (process.env.ALLOW_DESTRUCTIVE_SEED !== 'true') {
+    throw new Error('This seed deletes existing collections. Set ALLOW_DESTRUCTIVE_SEED=true only when you intend to reset this database.');
+  }
   console.log('Connecting to MongoDB...');
   await mongoose.connect(uri);
   console.log('Connected!');

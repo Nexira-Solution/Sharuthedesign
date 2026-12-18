@@ -61,10 +61,16 @@ const GROUPS = [
     ],
   },
   {
-    title: 'Bottom Call-to-Action Band',
+    title: 'Measurement Form Options',
+    hint: 'These occasions appear in the customer measurement form.',
     fields: [
-      { k: 'ctaTitle', label: 'Heading' },
-      { k: 'ctaSub', label: 'Sub text', type: 'textarea' },
+      { k: 'measurementOccasions', label: 'Available occasions (comma separated)', type: 'tags', hint: 'These choices appear in the measurement form.' },
+    ],
+  },
+  {
+    title: 'Measurement Button (Navigation)',
+    hint: 'These settings control the measurement button in the site navigation. There is no separate bottom call-to-action band on the website.',
+    fields: [
       { k: 'bookText', label: 'Button text (also used in the navbar)' },
       { k: 'bookHref', label: 'Button link, e.g. /measurements' },
     ],
@@ -111,6 +117,8 @@ const GROUPS = [
 
 const row = { display: 'grid', gap: 6, marginBottom: 14 };
 const divider = { ...row, paddingBottom: 14, borderBottom: '1px solid rgba(0,0,0,.1)' };
+const SHOW_MENU_LINKS = false;
+const SHOW_THEME_CONTROLS = false;
 
 function Input({ f, value, onChange }) {
   if (f.type === 'color') {
@@ -139,17 +147,13 @@ function Input({ f, value, onChange }) {
 
 export default function Settings() {
   const [form, setForm] = useState(null);
-  const [categories, setCategories] = useState([]);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    Promise.all([api('/api/settings'), api('/api/categories?limit=200')])
-      .then(([s, cats]) => {
-        setForm(s);
-        setCategories(cats || []);
-      })
+    api('/api/settings')
+      .then(setForm)
       .catch((e) => setErr(e.message));
   }, []);
 
@@ -157,23 +161,6 @@ export default function Settings() {
   const setItem = (list, i, k, v) => set(list, (form[list] || []).map((t, j) => (j === i ? { ...t, [k]: v } : t)));
   const remove = (list, i) => set(list, (form[list] || []).filter((_, j) => j !== i));
   const add = (list, item) => set(list, [...(form[list] || []), item]);
-
-  const setAboutGalleryCat = (i, catId) => {
-    const cat = categories.find((c) => c._id === catId);
-    set(
-      'aboutGallery',
-      (form.aboutGallery || []).map((item, j) =>
-        j === i
-          ? {
-              ...item,
-              categoryId: cat?._id || '',
-              categorySlug: cat?.slug || '',
-              categoryName: cat?.name || '',
-            }
-          : item
-      )
-    );
-  };
 
   async function save(e) {
     e.preventDefault();
@@ -191,18 +178,19 @@ export default function Settings() {
   }
   if (!form) return err ? <div className="alert">{err}</div> : <p>Loading...</p>;
 
-  const aboutGallery = form.aboutGallery || [];
-  const coupleTiles = form.coupleTiles || [];
   const navLinks = form.navLinks || [];
   const footerLinks = form.footerLinks || [];
+  const visibleGroups = GROUPS.filter((group) =>
+    SHOW_THEME_CONTROLS || !['Colors', 'Fonts'].includes(group.title)
+  );
 
   return (
     <>
       <h1>Site settings</h1>
-      <p className="lead" style={{ marginBottom: 20 }}>Manage site-wide appearance and content by page section, including homepage banners, About Us content, and the homepage category gallery.</p>
+      <p className="lead" style={{ marginBottom: 20 }}>Choose a section, update its fields, then save once at the bottom. Changes are applied to the live website.</p>
       <form onSubmit={save} style={{ maxWidth: 780, display: 'grid', gap: 20 }}>
 
-        <div className="card">
+        {SHOW_MENU_LINKS && <div className="card">
           <h2 style={{ marginBottom: 4 }}>Menu links</h2>
           <p style={{ marginBottom: 14, opacity: 0.7 }}>Up to 8 links shown in the top navigation bar.</p>
           {navLinks.map((n, i) => (
@@ -213,84 +201,26 @@ export default function Settings() {
             </div>
           ))}
           {navLinks.length < 8 && <button type="button" className="btn ghost sm" onClick={() => add('navLinks', { label: '', href: '/' })}>Add link</button>}
-        </div>
+        </div>}
 
-        {GROUPS.slice(0, 5).map((g) => (
-          <div className="card" key={g.title}>
+        {visibleGroups.filter((group) => group.title !== 'Contact Section' && group.title !== 'Studio Details' && group.title !== 'Footer').map((g, index) => (
+          <details className="card" key={g.title} open={index === 0}>
+            <summary style={{ cursor: 'pointer', fontSize: '1.1rem', fontWeight: 600, marginBottom: 12 }}>{g.title}</summary>
+            {g.hint && <p style={{ marginBottom: 14, opacity: 0.7 }}>{g.hint}</p>}
+            {g.fields.map((f) => (<Input key={f.k} f={f} value={form[f.k]} onChange={(v) => set(f.k, v)} />))}
+          </details>
+        ))}
+
+        {visibleGroups.filter((group) => ['Contact Section', 'Studio Details', 'Footer'].includes(group.title)).map((g) => (
+          <details className="card" key={g.title}>
+            <summary style={{ cursor: 'pointer', fontSize: '1.1rem', fontWeight: 600, marginBottom: 12 }}>{g.title}</summary>
             <h2 style={{ marginBottom: 4 }}>{g.title}</h2>
             {g.hint && <p style={{ marginBottom: 14, opacity: 0.7 }}>{g.hint}</p>}
             {g.fields.map((f) => (<Input key={f.k} f={f} value={form[f.k]} onChange={(v) => set(f.k, v)} />))}
-          </div>
+          </details>
         ))}
 
-        <div className="card">
-          <h2 style={{ marginBottom: 4 }}>Signature Collections Cards</h2>
-          <p style={{ marginBottom: 14, opacity: 0.7 }}>
-            Featured cards displayed in The Signature Collections marquee alongside dynamic categories and creations.
-          </p>
-          {coupleTiles.map((t, i) => (
-            <div key={i} style={divider}>
-              <Field f={{ k: `tile${i}`, label: `Collection ${i + 1} image`, type: 'image', folder: 'site' }} value={t.image} onChange={(v) => setItem('coupleTiles', i, 'image', v)} />
-              <input value={t.title || ''} onChange={(e) => setItem('coupleTiles', i, 'title', e.target.value)} placeholder="Collection title (e.g. Bridal Couture)" />
-              <input value={t.href || ''} onChange={(e) => setItem('coupleTiles', i, 'href', e.target.value)} placeholder="Link (e.g. /collections?category=women)" />
-              <input value={t.bgColor || ''} onChange={(e) => setItem('coupleTiles', i, 'bgColor', e.target.value)} placeholder="Card background hex (optional, e.g. #481525)" />
-              <div><button type="button" className="btn danger sm" onClick={() => remove('coupleTiles', i)}>Remove card</button></div>
-            </div>
-          ))}
-          {coupleTiles.length < 12 && (
-            <button
-              type="button"
-              className="btn ghost sm"
-              onClick={() => add('coupleTiles', { image: '', title: '', text: '', linkText: 'View Collection', href: '/collections', bgColor: '' })}
-            >
-              + Add Signature Collection Card
-            </button>
-          )}
-        </div>
-
-        <div className="card">
-          <h2 style={{ marginBottom: 4 }}>Homepage Category Gallery</h2>
-          <p style={{ marginBottom: 14, opacity: 0.7 }}>
-            Up to five photos appear in the “Explore by Atelier Category” section on the homepage. Each photo links to a category and reveals its name on hover/tap.
-          </p>
-          {aboutGallery.map((g, i) => (
-            <div key={i} style={divider}>
-              <Field f={{ k: `aboutGal${i}`, label: `Homepage category photo ${i + 1}`, type: 'image', folder: 'about' }} value={g.image} onChange={(v) => setItem('aboutGallery', i, 'image', v)} />
-              <div className="field">
-                <label>Linked Category / Subcategory</label>
-                <select value={g.categoryId || ''} onChange={(e) => setAboutGalleryCat(i, e.target.value)}>
-                  <option value="">Select category...</option>
-                  {categories.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.parent?.name ? `${c.parent.name} → ${c.name}` : c.name} ({c.audience})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <input value={g.caption || ''} onChange={(e) => setItem('aboutGallery', i, 'caption', e.target.value)} placeholder="Optional hover caption" />
-              <div><button type="button" className="btn danger sm" onClick={() => remove('aboutGallery', i)}>Remove photo</button></div>
-            </div>
-          ))}
-          {aboutGallery.length < 5 && (
-            <button
-              type="button"
-              className="btn ghost sm"
-              onClick={() => add('aboutGallery', { image: '', categoryId: '', categorySlug: '', categoryName: '', caption: '' })}
-            >
-              + Add Homepage Category Photo
-            </button>
-          )}
-        </div>
-
-        {GROUPS.slice(5).map((g) => (
-          <div className="card" key={g.title}>
-            <h2 style={{ marginBottom: 4 }}>{g.title}</h2>
-            {g.hint && <p style={{ marginBottom: 14, opacity: 0.7 }}>{g.hint}</p>}
-            {g.fields.map((f) => (<Input key={f.k} f={f} value={form[f.k]} onChange={(v) => set(f.k, v)} />))}
-          </div>
-        ))}
-
-        <div className="card">
+        {SHOW_MENU_LINKS && <div className="card">
           <h2 style={{ marginBottom: 4 }}>Footer links</h2>
           <p style={{ marginBottom: 14, opacity: 0.7 }}>Up to 8 links in the footer.</p>
           {footerLinks.map((n, i) => (
@@ -301,7 +231,7 @@ export default function Settings() {
             </div>
           ))}
           {footerLinks.length < 8 && <button type="button" className="btn ghost sm" onClick={() => add('footerLinks', { label: '', href: '/' })}>Add link</button>}
-        </div>
+        </div>}
 
         {err && <div className="alert" role="alert">{err}</div>}
         {msg && <div className="alert ok">{msg}</div>}

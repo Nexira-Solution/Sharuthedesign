@@ -91,24 +91,6 @@
   color: #FFF9F0;
 }
 
-.ornamentRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  color: #C9A94E;
-  margin-top: 2px;
-}
-
-.ornamentLine {
-  width: clamp(32px, 4.5vw, 60px);
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(201, 169, 78, 0.85));
-}
-
-.ornamentLine:last-child {
-  background: linear-gradient(270deg, transparent, rgba(201, 169, 78, 0.85));
-}
-
 /* Three Equal-Sized Category Cards */
 .cardsGrid {
   flex: 1 1 auto;
@@ -203,20 +185,6 @@
   gap: 8px;
 }
 
-.iconWrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #FFF9F0;
-  opacity: 0.94;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
-}
-
-.card:hover .iconWrap {
-  transform: translateY(-4px);
-  color: #F0D584;
-}
-
 .cardContent h3 {
   font-family: var(--font-serif), 'DM Serif Display', Georgia, serif;
   font-weight: 400;
@@ -224,6 +192,19 @@
   line-height: 1.05;
   margin: 0;
   color: #FFF9F0;
+}
+
+.cardDescription {
+  max-width: 24rem;
+  margin: 0;
+  color: rgba(255, 249, 240, 0.78);
+  font-size: 0.86rem;
+  line-height: 1.55;
+  display: -webkit-box;
+  line-clamp: 3;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .ctaRow {
@@ -316,10 +297,6 @@
     font-size: 1.25rem;
   }
 
-  .iconWrap {
-    transform: scale(0.82);
-  }
-
   .carouselArrows {
     display: flex;
     align-items: center;
@@ -346,7 +323,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .imageLayer img,
-  .iconWrap,
   .arrowCircle,
   .card {
     transition: none;

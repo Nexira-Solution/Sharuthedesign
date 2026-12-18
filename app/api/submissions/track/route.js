@@ -1,11 +1,13 @@
 import dbConnect from '@/lib/mongo';
 import { Submission } from '@/lib/models';
 import { json, fail } from '@/lib/crud';
+import { TRACKING_ENABLED } from '@/lib/features';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req) {
   try {
+    if (!TRACKING_ENABLED) return json({ error: 'Order tracking is currently unavailable.' }, 404);
     await dbConnect();
     const url = new URL(req.url);
     const q = (url.searchParams.get('q') || url.searchParams.get('ticket') || url.searchParams.get('phone') || '').trim();
@@ -21,8 +23,8 @@ export async function GET(req) {
     const conditions = [];
 
     // 1. If user entered digits (at least 6 digits), search by phone
-    if (cleanDigits.length >= 6) {
-      // Regex that matches digits even if stored with country code or spaces
+    if (cleanDigits.length >= 10 && !/^[#]?SHARU-/i.test(q)) {
+      // Match the exact last ten digits, including legacy country-code formatted values.
       conditions.push({ phone: { $regex: cleanDigits.slice(-10), $options: 'i' } });
     }
 
@@ -45,9 +47,6 @@ export async function GET(req) {
         });
       }
     }
-
-    // 3. Fallback search by reference or customer name if applicable
-    conditions.push({ customerName: { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } });
 
     const results = await Submission.find({ $or: conditions })
       .populate('guide')

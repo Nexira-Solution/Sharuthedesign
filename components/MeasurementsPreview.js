@@ -8,7 +8,7 @@ import css from './MeasurementsPreview.module.css';
 const EASE = [0.22, 1, 0.36, 1];
 
 export default function MeasurementsPreview({ categories = [] }) {
-  const audienceItems = categories.slice(0, 3);
+  const audienceItems = categories.filter((category) => !category.parent);
 
   return (
     <section className={css.section} aria-labelledby="measurements-preview-heading">
@@ -21,11 +21,7 @@ export default function MeasurementsPreview({ categories = [] }) {
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.7, ease: EASE }}
           >
-            <span className={css.eyebrow}>Personal Tailoring</span>
             <h2 id="measurements-preview-heading">Perfect Fit. Made for You.</h2>
-            <p>
-              Follow illustrated atelier guides from anywhere in the world and send exact measurements directly to our master cutters.
-            </p>
             <Link href="/measurements" className={css.ctaBtn}>
               <Ruler size={16} aria-hidden="true" />
               <span>Start Your Measurement</span>
@@ -43,7 +39,7 @@ export default function MeasurementsPreview({ categories = [] }) {
                 transition={{ duration: 0.65, delay: idx * 0.08, ease: EASE }}
               >
                 <Link
-                  href={`/measurements?audience=${encodeURIComponent(cat.audience || cat.slug)}`}
+                  href={`/measurements?category=${encodeURIComponent(cat.slug || cat._id)}`}
                   className={css.card}
                 >
                   <div className={css.cardMedia}>

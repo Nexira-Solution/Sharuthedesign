@@ -19,15 +19,14 @@ export const metadata = {
 };
 
 const STEPS = [
-  ['Choose who', 'Select Men, Women, or Kids.'],
-  ['Pick the garment', 'Shirt, kurta, blouse, lehenga, suit and more.'],
-  ['Follow the pictures', 'Every point has a diagram and a tip.'],
-  ['Review and send', 'Our master cutter starts stitching.'],
+  ['Choose a category', 'Select your category to load its measurement guide.'],
+  ['Enter measurements', 'Follow each illustration and enter your measurements.'],
+  ['Review and submit', 'Check your measurements before sending them to the atelier.'],
 ];
 
 export default async function Measurements({ searchParams }) {
   const [guides, categories, categoryTree, settings] = await Promise.all([
-    getGuides({ excludeFamily: true }),
+    getGuides({ parentCategory: searchParams.category, audience: searchParams.audience, excludeFamily: true }),
     getCategories({ excludeFamily: true }),
     getCategoryTree({ excludeFamily: true }),
     getSettings(),
@@ -63,7 +62,9 @@ export default async function Measurements({ searchParams }) {
               categoryTree={categoryTree}
               initialAudience={searchParams.audience}
               initialPiece={searchParams.piece}
+              initialCategory={searchParams.category}
               whatsapp={settings.whatsapp}
+              occasions={settings.measurementOccasions}
             />
           </div>
         </section>

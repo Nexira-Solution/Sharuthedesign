@@ -24,6 +24,11 @@ export async function PUT(req) {
     const $set = {};
     settingFields.forEach((f) => { if (typeof body[f] === 'string') $set[f] = body[f].trim(); });
     if (typeof body.aboutActive === 'boolean') $set.aboutActive = body.aboutActive;
+    if (Array.isArray(body.measurementOccasions)) {
+      $set.measurementOccasions = [...new Set(body.measurementOccasions
+        .map((item) => str(item).slice(0, 80))
+        .filter(Boolean))].slice(0, 30);
+    }
 
     if (Array.isArray(body.steps)) {
       $set.steps = body.steps

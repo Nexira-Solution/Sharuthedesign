@@ -42,9 +42,16 @@ export async function POST(req) {
     await dbConnect();
     const body = await req.json();
     const name = String(body.name || '').trim();
-    if (!name) return json({ error: 'Subcategory name is required.' }, 400);
+    if (!name) return json({ error: 'Category name is required.' }, 400);
 
     const parentId = body.parent || null;
+    if (parentId) {
+      const parentDoc = await Category.findById(parentId).select('_id parent audience').lean();
+      if (!parentDoc || parentDoc.parent) return json({ error: 'Select a valid parent category.' }, 400);
+    }
+    if (!parentId && !String(body.image || '').trim()) {
+      return json({ error: 'A parent category image is required.' }, 400);
+    }
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const duplicate = await Category.findOne({
       parent: parentId,

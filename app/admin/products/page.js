@@ -33,7 +33,8 @@ const fields = [
   { k: 'price', label: 'Price / Estimate (Optional - e.g. ₹3,200)', optional: true },
   { k: 'images', label: 'Photos (First photo will be the main display cover)', type: 'images', folder: 'products' },
   { k: 'description', label: 'Bespoke Design Description', type: 'textarea' },
-  { k: 'active', label: 'Visible in live public collection', type: 'checkbox' },
+  { k: 'active', label: 'Visible on Website', type: 'checkbox' },
+  { k: 'showInGallery', label: 'View on Gallery Section', type: 'checkbox' },
 ];
 
 const filterTabs = [
@@ -75,6 +76,8 @@ export default function ProductsPage() {
         subcategory: '',
         price: '',
         active: true,
+        isVisible: true,
+        showInGallery: false,
         images: [],
       }}
       row={(p) => {

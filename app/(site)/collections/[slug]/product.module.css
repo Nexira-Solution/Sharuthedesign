@@ -22,6 +22,9 @@
 .wrapper {
   position: relative;
   z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 .wrap {
@@ -63,11 +66,13 @@
 
 /* TWO-COLUMN PRODUCT SECTION (50% / 50%) */
 .productSection {
+  flex: 1;
+  min-height: calc(100vh - 150px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: clamp(28px, 3.8vw, 48px);
-  align-items: start;
-  padding-bottom: clamp(48px, 6vw, 76px);
+  align-items: center;
+  padding-bottom: 28px;
 }
 
 /* LEFT COLUMN: VERTICAL GALLERY + LARGE MAIN IMAGE */
@@ -165,7 +170,7 @@
 .mainStage {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  height: clamp(420px, 67vh, 690px);
   border-radius: 22px;
   overflow: hidden;
   background: #F4EAE0;
@@ -690,8 +695,10 @@ a.tagPill:hover {
     width: min(1320px, 100% - 32px);
   }
   .productSection {
+    min-height: auto;
     grid-template-columns: 1fr;
     gap: 28px;
+    padding-bottom: 48px;
   }
   .leftCol {
     grid-template-columns: 1fr;
@@ -699,6 +706,10 @@ a.tagPill:hover {
   }
   .stageCol {
     order: 1;
+  }
+  .mainStage {
+    height: min(68vh, 620px);
+    min-height: 360px;
   }
   .thumbColumn {
     order: 2;

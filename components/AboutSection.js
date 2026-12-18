@@ -20,7 +20,8 @@ export default function AboutSection({ settings }) {
     aboutScript,
   } = settings;
 
-  const hasContent = Boolean(aboutImage || aboutEyebrow || aboutTitle || about || aboutScript);
+  const eyebrow = String(aboutEyebrow || '').trim().toLowerCase() === 'the atelier' ? '' : aboutEyebrow;
+  const hasContent = Boolean(aboutImage || eyebrow || aboutTitle || about || aboutScript);
   if (!hasContent) return null;
 
   const paragraphs = String(about || '')
@@ -52,9 +53,9 @@ export default function AboutSection({ settings }) {
         </motion.div>
       )}
 
-      {(aboutEyebrow || aboutTitle || paragraphs.length > 0 || aboutScript) && (
+      {(eyebrow || aboutTitle || paragraphs.length > 0 || aboutScript) && (
         <div className={css.content}>
-          {aboutEyebrow && (
+          {eyebrow && (
             <motion.span
               className={css.eyebrow}
               initial={reduce ? false : { opacity: 0 }}
@@ -62,7 +63,7 @@ export default function AboutSection({ settings }) {
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.65, ease: EASE }}
             >
-              {aboutEyebrow}
+              {eyebrow}
             </motion.span>
           )}
 

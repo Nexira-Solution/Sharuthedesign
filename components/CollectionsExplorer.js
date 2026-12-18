@@ -81,7 +81,7 @@ export default function CollectionsExplorer({
   const [searchOpen, setSearchOpen] = useState(Boolean(initialQuery));
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
 
-  const mainCategories = useMemo(() => categoryTree.slice(0, 3), [categoryTree]);
+  const mainCategories = useMemo(() => categoryTree.filter((category) => !category.parent), [categoryTree]);
 
   const activeCategory = useMemo(() => {
     if (!activeCategorySlug || activeCategorySlug === 'all') return null;
@@ -149,7 +149,6 @@ export default function CollectionsExplorer({
   );
 
   const bannerImage = settings?.creationsBannerImage || '';
-  const bannerEyebrow = settings?.creationsEyebrow || 'BESPOKE ATELIER ARCHIVE';
   const bannerTitle = activeCategory
     ? `${activeCategory.name} Creations`
     : settings?.creationsTitle || 'Our Creations';
@@ -194,7 +193,6 @@ export default function CollectionsExplorer({
               exit={reduce ? undefined : { opacity: 0, y: -10 }}
               transition={{ duration: 0.35, ease: EASE }}
             >
-              <span className={css.bannerEyebrow}>{bannerEyebrow}</span>
               <h1 className={css.bannerTitle}>{bannerTitle}</h1>
               <p className={css.bannerDesc}>{bannerDescription}</p>
             </motion.div>

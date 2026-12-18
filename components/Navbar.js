@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Ruler, Menu, X } from 'lucide-react';
+import { TRACKING_ENABLED } from '@/lib/features';
 import css from './Navbar.module.css';
 
 const FALLBACK = [
@@ -22,7 +23,7 @@ export default function Navbar({ name = 'Sharu The Design Studio', s = {} }) {
   const rawLinks = s.navLinks?.length ? s.navLinks : FALLBACK;
   const links = rawLinks
     .map((l) => ({ ...l, href: normalizeHref(l.href) }))
-    .filter((l) => l.href !== '/gallery');
+    .filter((l) => l.href !== '/gallery' && (TRACKING_ENABLED || l.href !== '/track'));
   const bookHref = s.bookHref || '/measurements';
   const bookText = s.bookText || 'Give Your Measurement';
 
